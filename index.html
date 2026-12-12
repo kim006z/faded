@@ -4,39 +4,43 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Faded — notes that fade unless you use them</title>
-<meta name="description" content="A notes app whose ink fades when you stop revisiting it. Review a note and it sharpens; neglect it and it goes quiet.">
+<meta name="description" content="A notes app whose ink fades when you stop revisiting it. Words go one at a time, linked notes lend each other ink, and a constellation shows what is still holding on.">
+<meta name="theme-color" content="#14110e">
 <style>
   :root {
     --ink: #efe6d8;
     --ink-dim: #a89e8f;
+    --ink-faint: #6f6559;
     --paper: #14110e;
     --card: #1c1815;
     --card-2: #221d19;
     --line: #322a24;
+    --line-soft: #271f1a;
     --amber: #e9b25f;
     --amber-soft: rgba(233, 178, 95, 0.14);
     --green: #8fb98a;
     --red: #d98a7a;
     --radius: 14px;
-    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
-    --sans: ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", "Noto Serif CJK KR", serif;
+    --sans: ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans CJK KR", Arial, sans-serif;
     --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
   }
 
   * { box-sizing: border-box; }
-
   html, body { margin: 0; padding: 0; }
 
   body {
     background:
-      radial-gradient(1100px 500px at 80% -10%, rgba(233,178,95,0.10), transparent 60%),
-      radial-gradient(800px 400px at 10% 110%, rgba(143,185,138,0.06), transparent 60%),
+      radial-gradient(1100px 520px at 82% -12%, rgba(233,178,95,0.10), transparent 62%),
+      radial-gradient(820px 420px at 8% 112%, rgba(143,185,138,0.055), transparent 62%),
       var(--paper);
     color: var(--ink);
     font-family: var(--sans);
     -webkit-font-smoothing: antialiased;
     min-height: 100vh;
   }
+
+  ::selection { background: rgba(233,178,95,0.28); }
 
   a { color: var(--amber); }
 
@@ -52,8 +56,8 @@
   }
   button:hover { border-color: #4a3f36; background: rgba(255,255,255,0.03); }
   button:active { transform: translateY(1px); }
-  button:disabled { opacity: 0.45; cursor: not-allowed; }
-  button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible, summary:focus-visible {
     outline: 2px solid var(--amber);
     outline-offset: 2px;
   }
@@ -69,52 +73,89 @@
   .ghost { border-color: transparent; color: var(--ink-dim); }
   .ghost:hover { color: var(--ink); }
 
-  /* ---------- header ---------- */
+  .kicker {
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+
+  /* ---------- masthead ---------- */
 
   .topbar {
     display: flex;
     align-items: center;
-    gap: 24px;
+    gap: 22px;
     flex-wrap: wrap;
-    padding: 22px clamp(18px, 4vw, 44px) 18px;
+    padding: 20px clamp(18px, 4vw, 46px) 16px;
     border-bottom: 1px solid var(--line);
-    background: rgba(20,17,14,0.72);
-    backdrop-filter: blur(8px);
+    background: rgba(20,17,14,0.78);
+    backdrop-filter: blur(10px);
     position: sticky;
     top: 0;
     z-index: 20;
   }
 
-  .brand { display: flex; align-items: baseline; gap: 12px; margin-right: auto; }
+  .brand { display: flex; align-items: baseline; gap: 14px; margin-right: auto; }
   .brand h1 {
     font-family: var(--serif);
-    font-size: 1.55rem;
-    letter-spacing: 0.01em;
+    font-size: clamp(1.6rem, 2.4vw, 2rem);
+    letter-spacing: -0.01em;
     margin: 0;
     font-weight: 500;
+    line-height: 1;
   }
   .brand h1 .dot { color: var(--amber); }
-  .brand .tagline { color: var(--ink-dim); font-size: 0.83rem; }
+  .brand .tagline {
+    color: var(--ink-dim);
+    font-size: 0.82rem;
+    font-style: italic;
+    font-family: var(--serif);
+  }
 
   .health {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 8px 14px;
+    padding: 7px 14px;
     border: 1px solid var(--line);
     border-radius: 999px;
     background: var(--card);
   }
-  .health .label { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
-  .health .value { font-family: var(--mono); font-size: 1.05rem; }
+  .health .label { font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-dim); }
+  .health .value { font-family: var(--mono); font-size: 1.02rem; }
   .health .value.weak { color: var(--red); }
-  .meter { width: 74px; height: 5px; border-radius: 99px; background: #2b241e; overflow: hidden; }
-  .meter > i { display: block; height: 100%; background: linear-gradient(90deg, var(--red), var(--amber), var(--green)); border-radius: 99px; transition: width 260ms ease; }
+  .meter { width: 74px; height: 4px; border-radius: 99px; background: #2b241e; overflow: hidden; }
+  .meter > i { display: block; height: 100%; background: linear-gradient(90deg, var(--red), var(--amber), var(--green)); border-radius: 99px; transition: width 420ms cubic-bezier(.2,.8,.2,1); }
+
+  /* ---------- view switch ---------- */
+
+  .views {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #191512;
+  }
+  .views button {
+    border: 0;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 0.8rem;
+    color: var(--ink-dim);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .views button[aria-selected="true"] { background: var(--card-2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+  .views svg { width: 13px; height: 13px; }
 
   /* ---------- time machine ---------- */
 
   .timebar {
-    padding: 14px clamp(18px, 4vw, 44px);
+    padding: 13px clamp(18px, 4vw, 46px);
     border-bottom: 1px solid var(--line);
     display: flex;
     align-items: center;
@@ -122,52 +163,98 @@
     flex-wrap: wrap;
     background: var(--card);
   }
-  .timebar .title { font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
-  .timebar input[type="range"] { flex: 1 1 240px; min-width: 160px; accent-color: var(--amber); }
-  .timebar .readout { font-family: var(--mono); font-size: 0.9rem; min-width: 62px; }
+  .timebar .title { font-size: 0.66rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-dim); }
+  .timebar input[type="range"] { flex: 1 1 240px; min-width: 150px; accent-color: var(--amber); }
+  .timebar .readout { font-family: var(--mono); font-size: 0.9rem; min-width: 74px; }
+  .timebar .readout em { color: var(--ink-faint); font-style: normal; font-size: 0.74rem; }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; }
   .chips button { padding: 5px 10px; font-size: 0.78rem; border-radius: 999px; }
   .chips button[aria-pressed="true"] { background: var(--amber-soft); border-color: var(--amber); color: var(--amber); }
   .preview-note {
     display: none;
-    font-size: 0.8rem;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     color: var(--amber);
     background: var(--amber-soft);
     border: 1px solid rgba(233,178,95,0.35);
-    padding: 4px 10px;
+    padding: 5px 11px;
     border-radius: 999px;
   }
   body.previewing .preview-note { display: inline-block; }
+  body.previewing .note .bar > i { background: var(--ink-faint); }
 
   /* ---------- layout ---------- */
 
   main {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 380px;
-    gap: 26px;
-    padding: 24px clamp(18px, 4vw, 44px) 80px;
-    max-width: 1360px;
+    grid-template-columns: minmax(0, 1fr) 390px;
+    gap: 28px;
+    padding: 26px clamp(18px, 4vw, 46px) 40px;
+    max-width: 1400px;
     margin: 0 auto;
     align-items: start;
   }
   @media (max-width: 980px) {
-    main { grid-template-columns: minmax(0, 1fr); }
+    main { grid-template-columns: minmax(0, 1fr); gap: 20px; }
     .panel { position: static !important; }
   }
 
   .list-head {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
     flex-wrap: wrap;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line-soft);
   }
-  .list-head h2 { font-family: var(--serif); font-weight: 500; font-size: 1.1rem; margin: 0 auto 0 0; }
-  .list-head .count { font-family: var(--mono); color: var(--ink-dim); font-size: 0.8rem; }
+  .list-head h2 { font-family: var(--serif); font-weight: 500; font-size: 1.12rem; margin: 0 auto 0 0; }
+  .list-head h2 span { color: var(--ink-faint); font-size: 0.8rem; font-family: var(--mono); margin-left: 8px; }
+  .list-head .count { font-family: var(--mono); color: var(--ink-dim); font-size: 0.76rem; }
 
-  .grid { display: grid; gap: 14px; }
+  .menu { position: relative; }
+  .menu summary {
+    list-style: none;
+    cursor: pointer;
+    font-size: 0.82rem;
+    color: var(--ink-dim);
+    padding: 7px 11px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    user-select: none;
+  }
+  .menu summary::-webkit-details-marker { display: none; }
+  .menu summary:hover { color: var(--ink); border-color: var(--line); }
+  .menu[open] summary { color: var(--ink); border-color: var(--line); background: var(--card); }
+  .menu .items {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    background: var(--card-2);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 5px;
+    display: grid;
+    min-width: 168px;
+    z-index: 30;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+  }
+  .menu .items button {
+    border: 0;
+    text-align: left;
+    font-size: 0.84rem;
+    padding: 8px 10px;
+    border-radius: 8px;
+    color: var(--ink);
+  }
+  .menu .items button:hover { background: #2a231c; }
+  .menu .items small { display: block; color: var(--ink-faint); font-size: 0.7rem; }
 
   /* ---------- note card ---------- */
+
+  .grid { display: grid; gap: 12px; }
 
   .note {
     position: relative;
@@ -176,26 +263,45 @@
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: var(--radius);
-    padding: 16px 18px 14px;
+    padding: 16px 18px 13px 18px;
     display: grid;
-    gap: 8px;
+    gap: 7px;
     cursor: pointer;
+    animation: rise 420ms cubic-bezier(.2,.8,.2,1) both;
+    transition: border-color 140ms ease, background 140ms ease, transform 140ms ease, box-shadow 140ms ease;
   }
-  .note:hover { border-color: #453a31; }
-  .note[aria-current="true"] { border-color: var(--amber); background: var(--card-2); }
-  .note .row { display: flex; align-items: center; gap: 8px; }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(7px); }
+    to { opacity: 1; transform: none; }
+  }
+  .note:hover { border-color: #453a31; transform: translateY(-1px); box-shadow: 0 10px 26px rgba(0,0,0,0.22); }
+  .note[aria-current="true"] { border-color: rgba(233,178,95,0.7); background: var(--card-2); }
+  .note.flash { animation: flash 900ms ease; }
+  @keyframes flash {
+    0% { box-shadow: 0 0 0 0 rgba(233,178,95,0.5); }
+    100% { box-shadow: 0 0 0 18px rgba(233,178,95,0); }
+  }
+  .note .row { display: flex; align-items: baseline; gap: 9px; }
+  .note .index {
+    font-family: var(--mono);
+    font-size: 0.64rem;
+    color: var(--ink-faint);
+    letter-spacing: 0.06em;
+    padding-top: 3px;
+  }
   .note h3 {
     font-family: var(--serif);
-    font-size: 1.04rem;
+    font-size: 1.06rem;
     font-weight: 500;
     margin: 0;
-    line-height: 1.35;
+    line-height: 1.32;
     flex: 1;
+    letter-spacing: -0.005em;
   }
   .note .tag {
     font-family: var(--mono);
-    font-size: 0.68rem;
-    letter-spacing: 0.06em;
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink-dim);
     border: 1px solid var(--line);
@@ -205,8 +311,8 @@
   }
   .note .body {
     font-family: var(--serif);
-    font-size: 0.95rem;
-    line-height: 1.55;
+    font-size: 0.96rem;
+    line-height: 1.6;
     color: var(--ink);
     margin: 0;
     transition: opacity 320ms ease, filter 320ms ease;
@@ -215,17 +321,24 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
-  .note .foot { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+  .note .tok { transition: opacity 420ms ease; }
+  .tok-ghost {
+    display: inline-block;
+    height: 0.62em;
+    margin: 0 0.12em;
+    border-radius: 3px;
+    background: linear-gradient(90deg, rgba(239,230,216,0.22), rgba(239,230,216,0.06));
+    vertical-align: baseline;
+    transform: translateY(0.08em);
+  }
+  .note .foot { display: flex; align-items: center; gap: 10px; margin-top: 1px; }
   .note .bar { flex: 1; height: 3px; border-radius: 99px; background: #2b241e; overflow: hidden; }
-  .note .bar > i { display: block; height: 100%; border-radius: 99px; background: var(--amber); }
-  .note .meta { font-family: var(--mono); font-size: 0.72rem; color: var(--ink-dim); white-space: nowrap; }
+  .note .bar > i { display: block; height: 100%; border-radius: 99px; background: var(--amber); transition: width 460ms cubic-bezier(.2,.8,.2,1); }
+  .note .meta { font-family: var(--mono); font-size: 0.7rem; color: var(--ink-dim); white-space: nowrap; }
   .note .meta.due { color: var(--amber); }
+  .note .links { font-family: var(--mono); font-size: 0.68rem; color: var(--ink-faint); white-space: nowrap; }
   .note.gone { background: #171310; }
-  .note.gone .body { color: transparent; }
-  .note .ghost { display: grid; gap: 7px; padding: 5px 0 7px; }
-  .note .ghost i { display: block; height: 9px; border-radius: 4px; background: linear-gradient(90deg, rgba(239,230,216,0.20), rgba(239,230,216,0.05)); }
-  .note .ghost i:nth-child(2) { width: 91%; }
-  .note .ghost i:nth-child(3) { width: 63%; }
+  .note.gone h3 { color: #8c8175; }
 
   .empty {
     border: 1px dashed var(--line);
@@ -237,58 +350,130 @@
   .empty h3 { font-family: var(--serif); color: var(--ink); font-weight: 500; margin: 0 0 8px; }
   .empty p { margin: 0 0 16px; font-size: 0.9rem; }
 
+  /* ---------- constellation ---------- */
+
+  .map-wrap {
+    position: relative;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background:
+      radial-gradient(520px 320px at 50% 45%, rgba(233,178,95,0.07), transparent 70%),
+      #171310;
+    overflow: hidden;
+  }
+  .map-wrap svg { display: block; width: 100%; height: auto; }
+  .map-node { cursor: pointer; }
+  .map-node circle.core { transition: r 200ms ease, fill 300ms ease, opacity 300ms ease; }
+  .map-node:hover circle.core { stroke: var(--amber); }
+  .map-node text { font-family: var(--serif); font-size: 13px; fill: var(--ink); pointer-events: none; }
+  .map-node text.meta { font-family: var(--mono); font-size: 9.5px; fill: var(--ink-dim); letter-spacing: 0.06em; text-transform: uppercase; }
+  .map-node.selected circle.core { stroke: var(--amber); stroke-width: 2.2; }
+  .map-node.ping circle.halo { animation: ping 1000ms ease-out; }
+  @keyframes ping {
+    0% { r: 10; opacity: 0.55; }
+    100% { r: 44; opacity: 0; }
+  }
+  .map-legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 11px 4px 0;
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+  .map-legend b { color: var(--ink); font-weight: 500; }
+  .map-caption { font-size: 0.86rem; color: var(--ink-dim); margin: 12px 2px 0; font-family: var(--serif); line-height: 1.5; }
+
   /* ---------- side panel ---------- */
 
   .panel {
     position: sticky;
-    top: 118px;
+    top: 108px;
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: var(--radius);
     padding: 20px;
     display: grid;
     gap: 14px;
+    animation: rise 360ms cubic-bezier(.2,.8,.2,1) both;
   }
-  .panel .kicker { font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-dim); }
-  .panel h2 { font-family: var(--serif); font-weight: 500; font-size: 1.2rem; margin: 0; line-height: 1.35; }
+  .panel .kicker { display: flex; justify-content: space-between; gap: 10px; }
+  .panel h2 {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: 1.28rem;
+    margin: 0;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
   .panel .body {
     font-family: var(--serif);
-    font-size: 0.98rem;
-    line-height: 1.62;
+    font-size: 0.99rem;
+    line-height: 1.64;
     margin: 0;
     white-space: pre-wrap;
     transition: filter 260ms ease, opacity 260ms ease;
   }
-  .panel .veil {
-    position: relative;
-    border-radius: 10px;
-    overflow: hidden;
-  }
-  .panel .veil[data-hidden="true"] .body { filter: blur(7px); opacity: 0.55; user-select: none; }
+  .panel .veil { position: relative; border-radius: 10px; overflow: hidden; }
+  .panel .veil[data-hidden="true"] .body { filter: blur(7px); opacity: 0.5; user-select: none; }
   .panel .veil[data-hidden="true"]::after {
     content: "peek, or trust yourself";
     position: absolute;
     inset: auto 0 0 0;
     text-align: center;
     font-family: var(--mono);
-    font-size: 0.68rem;
-    letter-spacing: 0.1em;
+    font-size: 0.64rem;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--ink-dim);
-    padding: 22px 0 8px;
-    background: linear-gradient(transparent, var(--card) 70%);
+    padding: 24px 0 9px;
+    background: linear-gradient(transparent, var(--card) 72%);
     pointer-events: none;
   }
   .panel .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .panel .stat { background: #191512; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; }
   .panel .stat b { display: block; font-family: var(--mono); font-size: 0.95rem; font-weight: 500; }
-  .panel .stat span { font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
+  .panel .stat span { font-size: 0.6rem; letter-spacing: 0.11em; text-transform: uppercase; color: var(--ink-dim); }
   .panel .actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .panel .actions button { flex: 1 1 120px; }
-  .panel .hint { font-size: 0.78rem; color: var(--ink-dim); margin: 0; }
+  .panel .hint { font-size: 0.76rem; color: var(--ink-dim); margin: 0; line-height: 1.5; }
   .streak { display: flex; gap: 4px; align-items: center; }
   .streak i { width: 7px; height: 7px; border-radius: 50%; background: #332b24; display: block; }
   .streak i.on { background: var(--green); }
+
+  .borrowed {
+    border: 1px solid rgba(143,185,138,0.32);
+    background: rgba(143,185,138,0.07);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 0.78rem;
+    color: #c3d6bf;
+    display: grid;
+    gap: 3px;
+  }
+  .borrowed b { font-family: var(--mono); font-weight: 500; }
+  .borrowed span { color: var(--ink-dim); font-size: 0.72rem; }
+
+  .links-block { display: grid; gap: 7px; }
+  .link-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .link-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border: 1px solid var(--line);
+    background: #191512;
+    border-radius: 999px;
+    padding: 5px 11px 5px 9px;
+    font-size: 0.78rem;
+    max-width: 100%;
+    text-align: left;
+  }
+  .link-chip:hover { border-color: var(--amber); }
+  .link-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); flex: none; }
+  .link-chip .pct { font-family: var(--mono); font-size: 0.66rem; color: var(--ink-dim); }
 
   /* ---------- forecast ---------- */
 
@@ -307,12 +492,12 @@
     border: 1px solid var(--line);
     border-radius: 16px;
     padding: 0;
-    width: min(560px, calc(100vw - 32px));
+    width: min(580px, calc(100vw - 32px));
   }
-  dialog::backdrop { background: rgba(8,7,6,0.66); backdrop-filter: blur(2px); }
-  dialog form { padding: 22px; display: grid; gap: 14px; }
+  dialog::backdrop { background: rgba(8,7,6,0.68); backdrop-filter: blur(2px); }
+  dialog form { padding: 22px; display: grid; gap: 13px; }
   dialog h2 { font-family: var(--serif); font-weight: 500; font-size: 1.15rem; margin: 0; }
-  dialog label { display: grid; gap: 6px; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
+  dialog label { display: grid; gap: 6px; font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); }
   dialog input, dialog textarea {
     font-family: var(--serif);
     font-size: 0.98rem;
@@ -324,11 +509,9 @@
     width: 100%;
     resize: vertical;
   }
-  dialog textarea { min-height: 110px; line-height: 1.55; }
+  dialog textarea { min-height: 108px; line-height: 1.55; }
   dialog .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
-
-  .sheet { display: grid; gap: 8px; }
-  .sheet label { font-family: var(--mono); }
+  dialog .tip { font-size: 0.74rem; color: var(--ink-faint); margin: 0; }
 
   /* ---------- toast ---------- */
 
@@ -347,6 +530,8 @@
     pointer-events: none;
     transition: opacity 200ms ease, transform 200ms ease;
     z-index: 60;
+    max-width: calc(100vw - 32px);
+    text-align: center;
   }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
@@ -354,12 +539,24 @@
     border-top: 1px solid var(--line);
     color: var(--ink-dim);
     font-size: 0.78rem;
-    padding: 18px clamp(18px, 4vw, 44px) 40px;
+    padding: 18px clamp(18px, 4vw, 46px) 40px;
     display: flex;
-    gap: 14px;
+    gap: 18px;
     flex-wrap: wrap;
+    align-items: center;
   }
   footer.page b { color: var(--ink); font-weight: 500; }
+  footer.page .spacer { margin-left: auto; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; }
+
+  @media (max-width: 620px) {
+    .brand .tagline { display: none; }
+    .topbar { gap: 12px; padding-top: 14px; }
+    .health { order: 3; }
+    .note { padding: 14px 15px 12px 14px; }
+    .note h3 { font-size: 1rem; }
+    .view-switch-label { display: none; }
+    .panel h2 { font-size: 1.16rem; }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; animation: none !important; }
@@ -373,10 +570,20 @@
     <h1>Faded<span class="dot">.</span></h1>
     <span class="tagline">notes that fade unless you use them</span>
   </div>
-  <div class="health" title="Mean ink strength across all notes">
+  <div class="health" title="Mean ink across all notes">
     <span class="label">memory health</span>
     <span class="value" id="health-value">100</span>
     <div class="meter" aria-hidden="true"><i id="health-bar" style="width:100%"></i></div>
+  </div>
+  <div class="views" role="tablist" aria-label="View">
+    <button role="tab" id="tab-notes" aria-selected="true" data-view="notes" aria-controls="view-notes">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h8" stroke="currentColor" stroke-width="1.4" fill="none"/></svg>
+      <span class="view-switch-label">Notes</span>
+    </button>
+    <button role="tab" id="tab-map" aria-selected="false" data-view="map" aria-controls="view-notes">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4.5 L12 5.5 M4 4.5 L7.5 11.5 M12 5.5 L7.5 11.5" stroke="currentColor" stroke-width="1.2" fill="none"/><circle cx="4" cy="4.5" r="1.6" fill="currentColor"/><circle cx="12" cy="5.5" r="1.6" fill="currentColor"/><circle cx="7.5" cy="11.5" r="1.6" fill="currentColor"/></svg>
+      <span class="view-switch-label">Constellation</span>
+    </button>
   </div>
   <button class="primary" id="btn-add">New note</button>
 </header>
@@ -397,30 +604,49 @@
 <main>
   <section aria-labelledby="list-title">
     <div class="list-head">
-      <h2 id="list-title">Your notes</h2>
-      <span class="count" id="list-count"></span>
+      <h2 id="list-title">Your notes <span id="list-count"></span></h2>
       <button id="btn-review" title="Open the weakest note">Review weakest</button>
-      <button class="ghost" id="btn-export">Export</button>
+      <details class="menu" id="export-menu">
+        <summary>Export</summary>
+        <div class="items">
+          <button data-export="json">JSON <small>lossless, for re-import</small></button>
+          <button data-export="markdown">Markdown <small>a file you can read and keep</small></button>
+        </div>
+      </details>
       <button class="ghost" id="btn-import">Import</button>
-      <input type="file" id="file-import" accept="application/json,.json" hidden>
+      <input type="file" id="file-import" accept="application/json,.json,text/markdown,.md,.markdown,text/plain" hidden>
     </div>
-    <div class="grid" id="notes"></div>
 
-    <div class="forecast" id="forecast-wrap">
-      <h2>What fades next</h2>
-      <ul id="forecast"></ul>
+    <div id="view-notes">
+      <div class="grid" id="notes"></div>
+
+      <div class="forecast" id="forecast-wrap">
+        <h2>What fades next</h2>
+        <ul id="forecast"></ul>
+      </div>
+    </div>
+
+    <div id="view-map" hidden>
+      <div class="map-wrap" id="map"></div>
+      <div class="map-legend">
+        <span><b>size</b> half-life</span>
+        <span><b>glow</b> ink left</span>
+        <span><b>solid</b> mutual link</span>
+        <span><b>dashed</b> one-way link</span>
+      </div>
+      <p class="map-caption" id="map-caption"></p>
     </div>
   </section>
 
   <aside class="panel" id="panel" aria-live="polite">
     <span class="kicker">select a note</span>
-    <p class="hint">Every note starts with a one-day half-life. Each time you recall it without peeking, that half-life doubles — so the notes you actually use become the ones that last.</p>
+    <p class="hint">Every note starts with a one-day half-life. Each time you recall it without peeking, that half-life doubles — and the notes it links to borrow a little of that ink.</p>
   </aside>
 </main>
 
 <footer class="page">
-  <span><b>Faded</b> · a single HTML file, no account, no server. Your notes live in this browser only.</span>
-  <span id="footer-hint">Press <b>N</b> for a new note, <b>R</b> for the weakest one.</span>
+  <span><b>Faded</b> · one HTML file, no account, no server. Your notes live in this browser only.</span>
+  <span class="spacer" id="footer-stats"></span>
 </footer>
 
 <dialog id="composer">
@@ -429,6 +655,9 @@
     <label>Title<input type="text" id="new-title" maxlength="200" placeholder="A thought worth keeping"></label>
     <label>Note<textarea id="new-body" maxlength="20000" placeholder="What do you want to still know in a month?"></textarea></label>
     <label>Tag (optional)<input type="text" id="new-tag" maxlength="24" placeholder="work, kitchen, systems…"></label>
+    <label>Link to a note (optional)<input type="text" id="new-link" list="note-titles" placeholder="Type a title, or [[double brackets]] in the note"></label>
+    <datalist id="note-titles"></datalist>
+    <p class="tip">A link works both ways in your head: recalling this note inks the one it points at.</p>
     <div class="dialog-actions">
       <button value="cancel" formnovalidate>Cancel</button>
       <button value="save" class="primary" id="btn-save">Keep it</button>
@@ -444,6 +673,14 @@
  * Pure functions only: no DOM, no storage, no clock of its own.
  * Every function takes "now" in epoch milliseconds so the same code can be
  * unit-tested and time-travelled in the UI.
+ *
+ * Three ideas live here:
+ *   1. decay        — a note's ink halves every half-life it is not reviewed;
+ *   2. granularity  — words do not vanish together: filler goes first, the
+ *                     nouns and numbers a note exists for hold on longest;
+ *   3. association  — recalling a note briefly re-inks the notes linked to it,
+ *                     because memories are retrieved through their neighbours.
+ *
  * MIT License.
  */
 (function (root, factory) {
@@ -465,12 +702,33 @@
   // Where a note stops being readable at a glance.
   var THRESHOLDS = { sharp: 70, worn: 40, faint: 12 };
 
+  // Association: a recalled note lends ink to its neighbours, briefly.
+  var ACTIVATION_HALF_LIFE = 0.7;   // days — borrowed ink is gone within a day or two
+  var ACTIVATION_CAP = 45;          // points a note can borrow at most
+  var LINK_BOOST = 0.3;             // activation lent by one review of a neighbour (0..1)
+  var LINK_BOOST_BACK = 0.15;       // a mutual link lends a little less in return
+  var TOKEN_GHOST_INK = 7;          // a word below this much ink is drawn as a ghost bar
+
   function clamp(value, lo, hi) {
     return Math.min(hi, Math.max(lo, value));
   }
 
   function isFiniteNumber(value) {
     return typeof value === 'number' && isFinite(value);
+  }
+
+  function hash(text) {
+    var h = 2166137267;
+    var s = String(text);
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = (h * 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  function normalizeTitle(text) {
+    return String(text == null ? '' : text).toLowerCase().replace(/\s+/g, ' ').trim();
   }
 
   function intervalOf(note) {
@@ -483,16 +741,36 @@
     return Math.max(0, (nowMs - lastReviewAt) / DAY_MS);
   }
 
-  /**
-   * Remaining "ink" of a note, 0..100.
-   * A note loses half of its strength every interval of not being reviewed.
-   */
-  function strength(note, nowMs) {
+  /* ------------------------------------------------------------------ *
+   * 1. decay
+   * ------------------------------------------------------------------ */
+
+  /** Base ink of a note from its own half-life, 0..100. */
+  function baseStrength(note, nowMs) {
     if (!note) return 0;
     var halfLife = intervalOf(note);
     var days = daysSince(note.lastReviewAt, nowMs);
-    var s = 100 * Math.pow(0.5, days / halfLife);
-    return clamp(s, 0, 100);
+    return clamp(100 * Math.pow(0.5, days / halfLife), 0, 100);
+  }
+
+  /** Ink borrowed from a neighbour's recall, 0..ACTIVATION_CAP. */
+  function activationOf(note, nowMs) {
+    if (!note) return 0;
+    var level = isFiniteNumber(note.activation) ? clamp(note.activation, 0, 1) : 0;
+    if (level <= 0) return 0;
+    var days = daysSince(note.activatedAt, nowMs);
+    var decayed = level * Math.pow(0.5, days / ACTIVATION_HALF_LIFE);
+    return clamp(decayed * ACTIVATION_CAP, 0, ACTIVATION_CAP);
+  }
+
+  /**
+   * Remaining "ink" of a note, 0..100.
+   * Own ink halves every interval of not being reviewed; borrowed ink decays
+   * over ACTIVATION_HALF_LIFE and never lifts a note above 100.
+   */
+  function strength(note, nowMs) {
+    if (!note) return 0;
+    return clamp(baseStrength(note, nowMs) + activationOf(note, nowMs), 0, 100);
   }
 
   function fadeState(value) {
@@ -516,6 +794,7 @@
   /**
    * The moment a note falls to 60% strength — the point the app asks for a review.
    * 0.5^(t/halfLife) = 0.6  ->  t = halfLife * log2(1/0.6)
+   * Only own ink counts: borrowed ink cannot postpone a review indefinitely.
    */
   var DUE_STRENGTH = 60;
   function dueAt(note) {
@@ -538,7 +817,9 @@
       lastReviewAt: note.lastReviewAt,
       intervalDays: intervalOf(note),
       reviews: note.reviews || 0,
-      streak: note.streak || 0
+      streak: note.streak || 0,
+      activation: isFiniteNumber(note.activation) ? note.activation : 0,
+      activatedAt: isFiniteNumber(note.activatedAt) ? note.activatedAt : 0
     };
   }
 
@@ -606,6 +887,405 @@
     return Math.round(total / notes.length);
   }
 
+  /** The numbers the header and the report footer show. */
+  function stats(notes, nowMs) {
+    var list = notes || [];
+    var due = 0;
+    var quiet = 0;
+    var links = 0;
+    var weakest = null;
+    list.forEach(function (note) {
+      var s = strength(note, nowMs);
+      if (dueAt(note) <= nowMs) due++;
+      if (s < THRESHOLDS.faint) quiet++;
+      if (weakest === null || s < weakest.strength) weakest = { id: note.id, title: note.title, strength: s };
+    });
+    var graph = linkGraph(list);
+    links = graph.edges.length;
+    var intervals = list.map(intervalOf);
+    var avg = intervals.length ? intervals.reduce(function (a, b) { return a + b; }, 0) / intervals.length : 0;
+    return {
+      count: list.length,
+      health: collectionHealth(list, nowMs),
+      due: due,
+      quiet: quiet,
+      links: links,
+      averageInterval: avg,
+      weakest: weakest
+    };
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 2. granularity — which words hold on longest
+   * ------------------------------------------------------------------ */
+
+  // Function words fade first; they carry grammar, not the memory.
+  var FUNCTION_WORDS = {
+    a: 1, an: 1, the: 1, and: 1, or: 1, but: 1, if: 1, then: 1, than: 1, that: 1,
+    this: 1, these: 1, those: 1, of: 1, to: 1, in: 1, on: 1, at: 1, by: 1, for: 1,
+    with: 1, from: 1, into: 1, over: 1, under: 1, as: 1, is: 1, are: 1, was: 1,
+    were: 1, be: 1, been: 1, being: 1, it: 1, its: 1, you: 1, your: 1, we: 1,
+    our: 1, they: 1, their: 1, he: 1, she: 1, his: 1, her: 1, i: 1, my: 1,
+    me: 1, us: 1, them: 1, so: 1, not: 1, no: 1, do: 1, does: 1, did: 1,
+    has: 1, have: 1, had: 1, will: 1, would: 1, can: 1, could: 1, should: 1,
+    may: 1, might: 1, must: 1, just: 1, only: 1, also: 1, very: 1, more: 1,
+    most: 1, some: 1, any: 1, all: 1, each: 1, every: 1, there: 1, here: 1,
+    when: 1, what: 1, which: 1, who: 1, how: 1, why: 1, because: 1, about: 1,
+    up: 1, down: 1, out: 1, still: 1, again: 1, one: 1
+  };
+
+  // Korean particles and endings: the part of a word a speaker drops first.
+  var KOREAN_PARTICLES = [
+    '으로서', '으로써', '에서는', '에게서', '이라고', '라고는', '에서도', '으로는',
+    '에서', '에게', '으로', '라고', '하고', '부터', '까지', '보다', '처럼', '마다',
+    '조차', '밖에', '이나', '라도', '은', '는', '이', '가', '을', '를', '의', '에',
+    '도', '로', '와', '과', '만', '요', '죠', '다', '고', '서'
+  ];
+
+  function hasDigit(word) {
+    return /[0-9]/.test(word);
+  }
+
+  function isPunctuation(word) {
+    return /^[^\w\uac00-\ud7a3]+$/.test(word);
+  }
+
+  function stripEdgePunctuation(word) {
+    return word.replace(/^[^\w\uac00-\ud7a3]+/, '').replace(/[^\w\uac00-\ud7a3]+$/, '');
+  }
+
+  /** 0..1 — how strongly a word resists fading. */
+  function tokenWeight(rawToken) {
+    var word = stripEdgePunctuation(rawToken);
+    if (!word) return 0.12;
+    if (hasDigit(word)) return 0.98;
+    if (/^[A-Z]{2,}$/.test(word)) return 0.95;            // acronyms: QNX, RAM
+    if (/^[\uac00-\ud7a3]+$/.test(word)) {
+      var stem = word;
+      for (var i = 0; i < KOREAN_PARTICLES.length; i++) {
+        var particle = KOREAN_PARTICLES[i];
+        if (word.length > particle.length + 1 && word.slice(-particle.length) === particle) {
+          stem = word.slice(0, -particle.length);
+          return clamp(0.42 + 0.08 * Math.min(4, stem.length - 1), 0, 0.7);
+        }
+      }
+      return clamp(0.45 + 0.09 * Math.min(5, word.length - 1), 0, 0.9);
+    }
+    if (FUNCTION_WORDS[word.toLowerCase()]) return 0.2;
+    if (word.length >= 8) return 0.86;
+    if (word.length >= 6) return 0.72;
+    if (word.length >= 4) return 0.55;
+    return 0.36;
+  }
+
+  /**
+   * Per-word ink. Importance sharpens the decay exponent, so a function word
+   * drops away long before a number does, at the same note ink.
+   */
+  function tokenInk(noteInk, weight) {
+    var ink = clamp(noteInk, 0, 100) / 100;
+    var w = clamp(isFiniteNumber(weight) ? weight : 0.5, 0, 1);
+    var exponent = 1 / (0.4 + 0.6 * w);
+    return 100 * Math.pow(ink, exponent);
+  }
+
+  /** Split text into words and the whitespace between them, keeping both. */
+  function tokenize(text) {
+    var source = String(text == null ? '' : text);
+    var parts = source.split(/(\s+)/);
+    var out = [];
+    for (var i = 0; i < parts.length; i++) {
+      var part = parts[i];
+      if (!part) continue;
+      var space = /^\s+$/.test(part);
+      out.push({
+        text: part,
+        space: space,
+        weight: space ? 0 : tokenWeight(part),
+        kind: space ? 'space' : (isPunctuation(part) ? 'punct' : 'word')
+      });
+    }
+    return out;
+  }
+
+  /**
+   * What a note looks like word by word at `nowMs`.
+   * `ghost` marks a word with too little ink left to draw: the UI shows a bar
+   * of the same width, so the shape of the sentence survives its meaning.
+   */
+  function tokenSpans(note, nowMs) {
+    if (!note) return [];
+    var ink = strength(note, nowMs);
+    return tokenize(note.body).map(function (token) {
+      if (token.space) {
+        return { text: token.text, space: true, kind: 'space', weight: 0, ink: 100, ghost: false };
+      }
+      var value = tokenInk(ink, token.weight);
+      var ghost = token.kind === 'word' && value < TOKEN_GHOST_INK && token.text.length > 1;
+      return { text: token.text, space: false, kind: token.kind, weight: token.weight, ink: value, ghost: ghost };
+    });
+  }
+
+  /** Words in order of what survives longest — used by docs and tests. */
+  function survivalOrder(text) {
+    var seen = {};
+    return tokenize(text)
+      .filter(function (t) { return !t.space && t.kind === 'word'; })
+      .map(function (t) { return { word: stripEdgePunctuation(t.text), weight: t.weight }; })
+      .filter(function (row) {
+        if (!row.word || seen[row.word]) return false;
+        seen[row.word] = true;
+        return true;
+      })
+      .sort(function (a, b) { return b.weight - a.weight; });
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 3. association — links between notes
+   * ------------------------------------------------------------------ */
+
+  var LINK_PATTERN = /\[\[([^\[\]\n]{1,120})\]\]/g;
+
+  /** Titles a note points at, in the order they appear. */
+  function linksIn(text) {
+    var source = String(text == null ? '' : text);
+    var out = [];
+    var seen = {};
+    var match;
+    LINK_PATTERN.lastIndex = 0;
+    while ((match = LINK_PATTERN.exec(source)) !== null) {
+      var title = match[1].trim();
+      var key = normalizeTitle(title);
+      if (!key || seen[key]) continue;
+      seen[key] = true;
+      out.push(title);
+    }
+    return out;
+  }
+
+  /** Body text with the [[ ]] syntax removed, for reading. */
+  function plainBody(note) {
+    return String((note && note.body) || '').replace(/\[\[([^\[\]\n]{1,120})\]\]/g, '$1');
+  }
+
+  /**
+   * Resolve every [[Title]] to note ids.
+   * Returns edges (both directions are kept, so an edge can be mutual) plus an
+   * unresolved list for titles no note answers to.
+   */
+  function linkGraph(notes) {
+    var list = notes || [];
+    var byTitle = {};
+    list.forEach(function (note) {
+      var key = normalizeTitle(note.title);
+      if (!key) return;
+      if (!byTitle[key]) byTitle[key] = [];
+      byTitle[key].push(note.id);
+    });
+    var edges = [];
+    var unresolved = [];
+    var neighbours = {};
+    var pairs = {};
+    list.forEach(function (note) {
+      neighbours[note.id] = neighbours[note.id] || [];
+      linksIn(note.body).forEach(function (title) {
+        var targets = byTitle[normalizeTitle(title)] || [];
+        if (targets.length === 0) {
+          unresolved.push({ from: note.id, title: title });
+          return;
+        }
+        targets.forEach(function (targetId) {
+          if (targetId === note.id) return;
+          if (neighbours[note.id].indexOf(targetId) === -1) neighbours[note.id].push(targetId);
+          var key = note.id + '\u0000' + targetId;
+          if (pairs[key]) return;
+          pairs[key] = true;
+          edges.push({ from: note.id, to: targetId, strength: 0.6 });
+        });
+      });
+    });
+    // A mutual link is a stronger association than a one-way mention.
+    edges.forEach(function (edge) {
+      if (pairs[edge.to + '\u0000' + edge.from]) edge.strength = 1;
+    });
+    return { edges: edges, neighbours: neighbours, unresolved: unresolved };
+  }
+
+  /** How many distinct notes a note is connected to, in either direction. */
+  function degreeOf(notes, id) {
+    var graph = linkGraph(notes);
+    var seen = {};
+    graph.edges.forEach(function (edge) {
+      if (edge.from === id) seen[edge.to] = true;
+      if (edge.to === id) seen[edge.from] = true;
+    });
+    return Object.keys(seen).length;
+  }
+
+  /**
+   * Lend ink to a note's neighbours. Pure: returns a new array.
+   * `factor` is the activation added to each neighbour, capped at 1.
+   */
+  function associate(notes, sourceId, nowMs, factor) {
+    var boost = isFiniteNumber(factor) ? factor : LINK_BOOST;
+    var graph = linkGraph(notes);
+    var targets = graph.neighbours[sourceId] || [];
+    if (targets.length === 0) return { notes: (notes || []).slice(), changed: [] };
+    var changed = [];
+    var next = (notes || []).map(function (note) {
+      if (targets.indexOf(note.id) === -1) return note;
+      var before = strength(note, nowMs);
+      var clone = cloneNote(note);
+      var back = false;
+      linksIn(note.body).forEach(function (title) {
+        var source = null;
+        for (var i = 0; i < notes.length; i++) if (notes[i].id === sourceId) source = notes[i];
+        if (source && normalizeTitle(source.title) === normalizeTitle(title)) back = true;
+      });
+      var added = back ? boost * (LINK_BOOST_BACK / LINK_BOOST) : boost;
+      clone.activation = clamp((isFiniteNumber(note.activation) ? note.activation : 0) + added, 0, 1);
+      clone.activatedAt = nowMs;
+      var after = strength(clone, nowMs);
+      changed.push({ id: note.id, title: note.title, before: before, after: after, gain: after - before });
+      return clone;
+    });
+    return { notes: next, changed: changed };
+  }
+
+  /**
+   * The one place a review is applied. A preview (time machine) can never
+   * rewrite history: with offsetDays > 0 this returns the input untouched.
+   */
+  function reviewNote(notes, id, remembered, nowMs, options) {
+    var opts = options || {};
+    var guard = mutationGuard(opts.offsetDays);
+    var list = notes || [];
+    if (!guard.allowed) return { notes: list.slice(), changed: [], blocked: guard.reason };
+    var index = -1;
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) index = i;
+    if (index === -1) return { notes: list.slice(), changed: [], blocked: 'missing' };
+
+    var before = strength(list[index], nowMs);
+    var updated = remembered ? reviewSuccess(list[index], nowMs) : reviewReveal(list[index], nowMs);
+    var next = list.slice();
+    next[index] = updated;
+
+    var spread = associate(next, id, nowMs, remembered ? LINK_BOOST : LINK_BOOST * 0.35);
+    return {
+      notes: spread.notes,
+      changed: spread.changed,
+      reviewed: { id: id, before: before, after: strength(updated, nowMs), remembered: !!remembered },
+      blocked: ''
+    };
+  }
+
+  /** Can the UI change note state at this preview offset? */
+  function mutationGuard(offsetDays) {
+    var days = isFiniteNumber(offsetDays) ? offsetDays : 0;
+    if (days > 0) return { allowed: false, reason: 'preview' };
+    return { allowed: true, reason: '' };
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 4. the map — positions for the constellation view
+   * ------------------------------------------------------------------ */
+
+  /**
+   * Deterministic layout: one cluster per tag around a ring, notes orbiting
+   * their cluster. No simulation, so the same notes always draw the same map
+   * (and the screenshot in the README is reproducible).
+   */
+  function constellationLayout(notes, nowMs, options) {
+    var opts = options || {};
+    var width = opts.width || 1000;
+    var height = opts.height || 620;
+    var list = (notes || []).slice();
+    var tags = [];
+    var byTag = {};
+    list.forEach(function (note) {
+      var tag = note.tag || 'untagged';
+      if (!byTag[tag]) { byTag[tag] = []; tags.push(tag); }
+      byTag[tag].push(note);
+    });
+    tags.sort();
+
+    var pad = 70;
+    var centreX = width / 2;
+    var centreY = height / 2;
+    var ringX = width / 2 - pad - 40;
+    var ringY = height / 2 - pad + 10;
+
+    var positions = {};
+    tags.forEach(function (tag, tagIndex) {
+      var members = byTag[tag];
+      var angle = tags.length === 1 ? -Math.PI / 2 : (2 * Math.PI * tagIndex) / tags.length - Math.PI / 2;
+      var cx = tags.length === 1 ? centreX : centreX + Math.cos(angle) * ringX * 0.66;
+      var cy = tags.length === 1 ? centreY : centreY + Math.sin(angle) * ringY * 0.66;
+      var orbit = members.length <= 1 ? 0 : Math.min(120, 46 + members.length * 22);
+      members.forEach(function (note, index) {
+        var a = members.length === 1 ? 0 : (2 * Math.PI * index) / members.length - Math.PI / 2;
+        var wobble = (hash(note.id) % 100) / 100 - 0.5;
+        var x = cx + Math.cos(a) * orbit + wobble * 14;
+        var y = cy + Math.sin(a) * orbit + wobble * 10;
+        positions[note.id] = {
+          x: clamp(x, pad, width - pad),
+          y: clamp(y, pad, height - pad)
+        };
+      });
+    });
+
+    var graph = linkGraph(list);
+    var degrees = {};
+    graph.edges.forEach(function (edge) {
+      degrees[edge.from] = degrees[edge.from] || {};
+      degrees[edge.to] = degrees[edge.to] || {};
+      degrees[edge.from][edge.to] = true;
+      degrees[edge.to][edge.from] = true;
+    });
+    var nodes = list.map(function (note) {
+      var s = strength(note, nowMs);
+      var interval = intervalOf(note);
+      var pos = positions[note.id];
+      return {
+        id: note.id,
+        title: note.title,
+        tag: note.tag || 'untagged',
+        x: Math.round(pos.x * 10) / 10,
+        y: Math.round(pos.y * 10) / 10,
+        radius: Math.round((7 + 4.2 * Math.log(1 + interval) / Math.LN2) * 10) / 10,
+        ink: Math.round(s * 10) / 10,
+        state: fadeState(s),
+        intervalDays: interval,
+        degree: Object.keys(degrees[note.id] || {}).length,
+        quiet: s < THRESHOLDS.faint
+      };
+    });
+    var edges = graph.edges.map(function (edge) {
+      return {
+        from: edge.from,
+        to: edge.to,
+        strength: edge.strength,
+        mutual: edge.strength >= 1,
+        x1: positions[edge.from] ? positions[edge.from].x : 0,
+        y1: positions[edge.from] ? positions[edge.from].y : 0,
+        x2: positions[edge.to] ? positions[edge.to].x : 0,
+        y2: positions[edge.to] ? positions[edge.to].y : 0
+      };
+    });
+    return {
+      width: width,
+      height: height,
+      nodes: nodes,
+      edges: edges,
+      unresolved: graph.unresolved,
+      tags: tags
+    };
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 5. import / export
+   * ------------------------------------------------------------------ */
+
   function formatDays(days) {
     if (!isFiniteNumber(days)) return '—';
     if (days < 1) {
@@ -633,7 +1313,9 @@
       lastReviewAt: isFiniteNumber(input && input.lastReviewAt) ? input.lastReviewAt : nowMs,
       intervalDays: clamp(isFiniteNumber(input && input.intervalDays) ? input.intervalDays : BASE_INTERVAL, MIN_INTERVAL, MAX_INTERVAL),
       reviews: (input && input.reviews) || 0,
-      streak: (input && input.streak) || 0
+      streak: (input && input.streak) || 0,
+      activation: isFiniteNumber(input && input.activation) ? clamp(input.activation, 0, 1) : 0,
+      activatedAt: isFiniteNumber(input && input.activatedAt) ? input.activatedAt : 0
     };
   }
 
@@ -659,10 +1341,95 @@
         lastReviewAt: isFiniteNumber(item.lastReviewAt) ? item.lastReviewAt : Date.now(),
         intervalDays: clamp(isFiniteNumber(item.intervalDays) ? item.intervalDays : BASE_INTERVAL, MIN_INTERVAL, MAX_INTERVAL),
         reviews: isFiniteNumber(item.reviews) ? Math.max(0, Math.floor(item.reviews)) : 0,
-        streak: isFiniteNumber(item.streak) ? Math.max(0, Math.floor(item.streak)) : 0
+        streak: isFiniteNumber(item.streak) ? Math.max(0, Math.floor(item.streak)) : 0,
+        activation: isFiniteNumber(item.activation) ? clamp(item.activation, 0, 1) : 0,
+        activatedAt: isFiniteNumber(item.activatedAt) ? item.activatedAt : 0
       });
     });
     return { notes: notes, dropped: dropped };
+  }
+
+  /**
+   * Markdown export — a file a person can read and keep.
+   * One `## Title` section per note, metadata in a small bracket block so the
+   * round trip is lossless without making the file look like a data dump.
+   */
+  function toMarkdown(notes, nowMs) {
+    var stamp = isFiniteNumber(nowMs) ? new Date(nowMs).toISOString() : new Date().toISOString();
+    var lines = [
+      '# Faded — notes that fade unless you use them',
+      '',
+      '<!-- faded:export v2 · ' + stamp + ' · ' + (notes || []).length + ' notes -->',
+      '',
+      'Link a note to another by writing its title in double brackets: [[Like this]].',
+      ''
+    ];
+    (notes || []).forEach(function (note) {
+      lines.push('## ' + String(note.title).replace(/\n/g, ' '));
+      lines.push('[id: ' + note.id + ']  [tag: ' + (note.tag || '') + ']  [interval: ' + intervalOf(note) + ']  [reviews: ' + (note.reviews || 0) + ']  [streak: ' + (note.streak || 0) + ']');
+      lines.push('[last-review: ' + new Date(note.lastReviewAt || 0).toISOString() + ']  [created: ' + new Date(note.createdAt || 0).toISOString() + ']');
+      if (note.activation) {
+        lines.push('[activation: ' + Number(note.activation).toFixed(3) + ']  [activated: ' + new Date(note.activatedAt || 0).toISOString() + ']');
+      }
+      lines.push('');
+      lines.push(String(note.body || '').trim());
+      lines.push('');
+    });
+    return lines.join('\n');
+  }
+
+  function parseMeta(line, into) {
+    var pattern = /\[([a-z-]+):\s*([^\]]*)\]/g;
+    var match;
+    while ((match = pattern.exec(line)) !== null) {
+      into[match[1]] = match[2].trim();
+    }
+  }
+
+  function parseDate(value) {
+    if (!value) return null;
+    var time = Date.parse(value);
+    return isFiniteNumber(time) ? time : null;
+  }
+
+  /** Parse a Markdown export back into notes. Lenient: bad rows are dropped. */
+  function fromMarkdown(text, nowMs) {
+    var source = String(text == null ? '' : text);
+    if (!/^##[ \t]+/m.test(source)) return { notes: [], dropped: 0, error: 'no note headings found' };
+    var chunks = source.split(/^##[ \t]+/m).slice(1);
+    var notes = [];
+    var dropped = 0;
+    var fallback = isFiniteNumber(nowMs) ? nowMs : Date.now();
+    chunks.forEach(function (chunk) {
+      var rows = chunk.split('\n');
+      var title = rows.shift().trim();
+      var meta = {};
+      var body = [];
+      var inBody = false;
+      rows.forEach(function (row) {
+        if (!inBody && /^\[[a-z-]+:/.test(row.trim())) { parseMeta(row, meta); return; }
+        if (!inBody && row.trim() === '') { inBody = true; return; }
+        if (inBody) body.push(row);
+      });
+      var bodyText = body.join('\n').trim();
+      if (!title && !bodyText) { dropped++; return; }
+      var lastReview = parseDate(meta['last-review']);
+      var created = parseDate(meta['created']);
+      notes.push(makeNote({
+        id: meta.id || undefined,
+        title: title,
+        body: bodyText,
+        tag: meta.tag || '',
+        intervalDays: Number(meta.interval),
+        reviews: Number(meta.reviews),
+        streak: Number(meta.streak),
+        activation: Number(meta.activation) || 0,
+        activatedAt: parseDate(meta.activated) || 0,
+        lastReviewAt: lastReview === null ? fallback : lastReview,
+        createdAt: created === null ? fallback : created
+      }, fallback));
+    });
+    return { notes: notes, dropped: dropped, error: '' };
   }
 
   /** Seed notes describe themselves; offsets are in days from "now". */
@@ -670,23 +1437,33 @@
     var seeds = [
       {
         title: 'Why the microkernel survives a driver crash',
-        body: 'A driver talks to the kernel through message passing, so a fault stays inside the driver process. The kernel restarts it and the system keeps running. That is the whole argument for a microkernel in one sentence.',
+        body: 'A driver talks to the kernel through message passing, so a fault stays inside the driver process. The kernel restarts it and the system keeps running. That is the whole argument for a microkernel in one sentence. When a board dies at boot, walk the same trace: [[The 20-minute rule for stuck debugging]].',
         tag: 'systems', age: 0.2, interval: 9, reviews: 6, streak: 4
       },
       {
+        title: 'The 20-minute rule for stuck debugging',
+        body: 'If twenty minutes pass without a new fact, stop guessing and write down what you know, what you assumed, and the next experiment. Most stuck sessions are an unexamined assumption. A driver crash that will not reproduce is usually this, not [[Why the microkernel survives a driver crash]].',
+        tag: 'craft', age: 1, interval: 5, reviews: 3, streak: 2
+      },
+      {
         title: 'Pickling salt: 3% by weight, not by volume',
-        body: 'Weigh the vegetables, then take 3% of that weight in salt. Volume measurements drift with the cut size, and that is how a batch goes soft.',
+        body: 'Weigh the vegetables, then take 3% of that weight in salt. Volume measurements drift with the cut size, and that is how a batch goes soft. The same arithmetic, at 2%, is what makes [[Bread: 2% salt, 70% water]] work.',
         tag: 'kitchen', age: 2, interval: 5, reviews: 3, streak: 2
       },
       {
-        title: 'The 20-minute rule for stuck debugging',
-        body: 'If twenty minutes pass without a new fact, stop guessing and write down what you know, what you assumed, and the next experiment. Most stuck sessions are an unexamined assumption.',
-        tag: 'craft', age: 11, interval: 4, reviews: 2, streak: 0
+        title: 'Bread: 2% salt, 70% water',
+        body: 'Baker\u2019s percentages always refer to the flour weight, never the total. 2% salt, 70% water, 1% instant yeast, and the dough tells you the rest. Salt timing is the part people get wrong; see [[Pickling salt: 3% by weight, not by volume]] for why weighing beats measuring.',
+        tag: 'kitchen', age: 9, interval: 3, reviews: 2, streak: 1
       },
       {
-        title: 'Hangul: ㅅ is shaped like a tooth',
-        body: 'The letter ㅅ was drawn from the shape of a tooth (and ㅈ from a bite). Shape-based mnemonics for the consonant block still work after a decade.',
-        tag: 'language', age: 34, interval: 2, reviews: 1, streak: 0
+        title: 'Hangul: \u3145 is shaped like a tooth',
+        body: 'The letter \u3145 was drawn from the shape of a tooth, and \u3148 from a bite. Shape-based mnemonics for the consonant block still work after a decade. The mouth shapes are in [[Hangul: \u3141 is a mouth]].',
+        tag: 'language', age: 20, interval: 2, reviews: 2, streak: 0
+      },
+      {
+        title: 'Hangul: \u3141 is a mouth',
+        body: '\u3141 is a square drawn around the mouth you make for the sound — the outline survives even when the rest of the word does not. It pairs with [[Hangul: \u3145 is shaped like a tooth]] in the mnemonic set.',
+        tag: 'language', age: 34, interval: 1.5, reviews: 1, streak: 0
       },
       {
         title: 'What a 4.4% withholding tax actually is',
@@ -717,7 +1494,13 @@
     SHRINK: SHRINK,
     THRESHOLDS: THRESHOLDS,
     DUE_STRENGTH: DUE_STRENGTH,
+    ACTIVATION_HALF_LIFE: ACTIVATION_HALF_LIFE,
+    ACTIVATION_CAP: ACTIVATION_CAP,
+    LINK_BOOST: LINK_BOOST,
+    TOKEN_GHOST_INK: TOKEN_GHOST_INK,
     strength: strength,
+    baseStrength: baseStrength,
+    activationOf: activationOf,
     fadeState: fadeState,
     opacityFor: opacityFor,
     blurFor: blurFor,
@@ -731,10 +1514,26 @@
     fadingWithin: fadingWithin,
     reviewQueue: reviewQueue,
     collectionHealth: collectionHealth,
+    stats: stats,
+    tokenize: tokenize,
+    tokenWeight: tokenWeight,
+    tokenInk: tokenInk,
+    tokenSpans: tokenSpans,
+    survivalOrder: survivalOrder,
+    linksIn: linksIn,
+    plainBody: plainBody,
+    linkGraph: linkGraph,
+    degreeOf: degreeOf,
+    associate: associate,
+    reviewNote: reviewNote,
+    mutationGuard: mutationGuard,
+    constellationLayout: constellationLayout,
     formatDays: formatDays,
     formatInterval: formatInterval,
     makeNote: makeNote,
     sanitizeNotes: sanitizeNotes,
+    toMarkdown: toMarkdown,
+    fromMarkdown: fromMarkdown,
     demoNotes: demoNotes
   };
 });
@@ -744,14 +1543,18 @@
 (function () {
   'use strict';
   var C = window.FadedCore;
-  var STORAGE_KEY = 'faded.notes.v1';
+  var STORAGE_KEY = 'faded.notes.v2';
+  var LEGACY_KEY = 'faded.notes.v1';
   var DAY = C.DAY_MS;
+  var STATE_STYLE = { sharp: '#efe6d8', worn: '#e9b25f', faint: '#c08a63', gone: '#6b5c4d' };
 
   var state = {
     notes: [],
     selectedId: null,
     offsetDays: 0,
-    revealed: false
+    revealed: false,
+    view: 'notes',
+    pinged: []
   };
 
   var el = {
@@ -770,7 +1573,15 @@
     title: document.getElementById('new-title'),
     body: document.getElementById('new-body'),
     tag: document.getElementById('new-tag'),
-    file: document.getElementById('file-import')
+    link: document.getElementById('new-link'),
+    datalist: document.getElementById('note-titles'),
+    file: document.getElementById('file-import'),
+    map: document.getElementById('map'),
+    mapCaption: document.getElementById('map-caption'),
+    viewNotes: document.getElementById('view-notes'),
+    viewMap: document.getElementById('view-map'),
+    footerStats: document.getElementById('footer-stats'),
+    exportMenu: document.getElementById('export-menu')
   };
 
   function nowMs() { return Date.now() + state.offsetDays * DAY; }
@@ -780,7 +1591,9 @@
 
   function load() {
     var raw = null;
-    try { raw = window.localStorage.getItem(STORAGE_KEY); } catch (e) { raw = null; }
+    try {
+      raw = window.localStorage.getItem(STORAGE_KEY) || window.localStorage.getItem(LEGACY_KEY);
+    } catch (e) { raw = null; }
     if (!raw) {
       state.notes = C.demoNotes(realNow());
       save();
@@ -788,7 +1601,8 @@
     }
     try {
       var parsed = JSON.parse(raw);
-      state.notes = C.sanitizeNotes(parsed).notes;
+      var clean = C.sanitizeNotes(parsed);
+      state.notes = clean.notes.length ? clean.notes : C.demoNotes(realNow());
     } catch (e) {
       state.notes = C.demoNotes(realNow());
     }
@@ -796,7 +1610,7 @@
 
   function save() {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, notes: state.notes }));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, notes: state.notes }));
     } catch (e) { /* private mode — the session still works */ }
   }
 
@@ -806,7 +1620,7 @@
     el.toast.textContent = message;
     el.toast.classList.add('show');
     window.clearTimeout(toast.timer);
-    toast.timer = window.setTimeout(function () { el.toast.classList.remove('show'); }, 2200);
+    toast.timer = window.setTimeout(function () { el.toast.classList.remove('show'); }, 2600);
   }
 
   function selected() {
@@ -827,21 +1641,58 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
+  /** Word-by-word markup: important words hold their ink, filler turns to bars. */
+  function tokenHtml(note, now) {
+    var spans = C.tokenSpans(note, now);
+    var html = '';
+    for (var i = 0; i < spans.length; i++) {
+      var span = spans[i];
+      if (span.space) { html += escapeHtml(span.text); continue; }
+      if (span.ghost) {
+        var width = Math.max(2, Math.min(13, span.text.length));
+        html += '<i class="tok-ghost" style="width:' + width + 'ch" aria-hidden="true"></i>';
+        continue;
+      }
+      var opacity = (0.1 + 0.9 * span.ink / 100).toFixed(2);
+      html += '<span class="tok" style="opacity:' + opacity + '">' + escapeHtml(span.text) + '</span>';
+    }
+    return html;
+  }
+
+  function linkCounts() {
+    var graph = C.linkGraph(state.notes);
+    return graph;
+  }
+
   /* ---------- render ---------- */
 
   function render() {
     var now = nowMs();
     document.body.classList.toggle('previewing', state.offsetDays > 0);
-    el.readout.textContent = state.offsetDays === 0 ? 'today' : '+' + state.offsetDays + 'd';
+    el.readout.innerHTML = state.offsetDays === 0 ? 'today' : '+' + state.offsetDays + 'd <em>locked</em>';
 
-    var health = C.collectionHealth(state.notes, now);
-    el.healthValue.textContent = String(health);
-    el.healthValue.classList.toggle('weak', health < 45);
-    el.healthBar.style.width = health + '%';
+    var summary = C.stats(state.notes, now);
+    el.healthValue.textContent = String(summary.health);
+    el.healthValue.classList.toggle('weak', summary.health < 45);
+    el.healthBar.style.width = summary.health + '%';
+    el.footerStats.textContent = summary.count + ' notes · ' + summary.links + ' links · ' + summary.due + ' due';
 
+    setView(state.view, true);
     renderList(now);
     renderPanel(now);
-    renderForecast();
+    renderForecast(now);
+    if (state.view === 'map') renderMap(now);
+    state.pinged = [];
+  }
+
+  function setView(view, silent) {
+    state.view = view === 'map' ? 'map' : 'notes';
+    var isMap = state.view === 'map';
+    el.viewNotes.hidden = isMap;
+    el.viewMap.hidden = !isMap;
+    document.getElementById('tab-notes').setAttribute('aria-selected', String(!isMap));
+    document.getElementById('tab-map').setAttribute('aria-selected', String(isMap));
+    if (isMap && !silent) renderMap(nowMs());
   }
 
   function renderList(now) {
@@ -854,74 +1705,163 @@
       return;
     }
 
+    var graph = linkCounts();
     var order = C.reviewQueue(state.notes, now).map(function (row) { return row.note; });
-    var html = order.map(function (note) {
+    var html = order.map(function (note, index) {
       var s = C.strength(note, now);
       var status = C.fadeState(s);
       var due = relativeDue(note, now);
-      var selected = note.id === state.selectedId ? ' aria-current="true"' : '';
-      var bodyStyle = 'opacity:' + C.opacityFor(s).toFixed(3) + ';filter:blur(' + C.blurFor(s).toFixed(1) + 'px)';
+      var selectedAttr = note.id === state.selectedId ? ' aria-current="true"' : '';
+      var degree = C.degreeOf(state.notes, note.id);
+      var bodyHtml;
+      if (status === 'gone') {
+        bodyHtml = '<p class="body" aria-label="This note has gone quiet">' +
+          '<i class="tok-ghost" style="width:11ch"></i> <i class="tok-ghost" style="width:7ch"></i> <i class="tok-ghost" style="width:9ch"></i></p>';
+      } else if (note.body) {
+        bodyHtml = '<p class="body">' + tokenHtml(note, now) + '</p>';
+      } else {
+        bodyHtml = '';
+      }
       return '' +
-        '<div class="note ' + status + '" role="button" tabindex="0" data-id="' + escapeHtml(note.id) + '"' + selected + '>' +
+        '<div class="note ' + status + '" role="button" tabindex="0" data-id="' + escapeHtml(note.id) + '"' + selectedAttr + '>' +
           '<span class="row">' +
+            '<span class="index">' + String(index + 1).padStart(2, '0') + '</span>' +
             '<h3>' + escapeHtml(note.title) + '</h3>' +
             (note.tag ? '<span class="tag">' + escapeHtml(note.tag) + '</span>' : '') +
           '</span>' +
-          (status === 'gone'
-            ? '<span class="ghost" aria-label="This note has gone quiet"><i></i><i></i><i></i></span>'
-            : (note.body ? '<p class="body" style="' + bodyStyle + '">' + escapeHtml(note.body) + '</p>' : '')) +
+          bodyHtml +
           '<span class="foot">' +
             '<span class="bar" aria-hidden="true"><i style="width:' + Math.round(s) + '%"></i></span>' +
+            (degree ? '<span class="links" title="Linked notes">↗ ' + degree + '</span>' : '') +
             '<span class="meta' + (due.due ? ' due' : '') + '">' + Math.round(s) + '% · ' + (status === 'gone' ? 'gone quiet' : due.text) + '</span>' +
           '</span>' +
         '</div>';
     }).join('');
 
     el.notes.innerHTML = html;
+    var cards = el.notes.querySelectorAll('.note');
+    for (var i = 0; i < cards.length; i++) cards[i].style.animationDelay = Math.min(i * 26, 260) + 'ms';
   }
 
   function renderPanel(now) {
     var note = selected();
     if (!note) {
       el.panel.innerHTML = '<span class="kicker">select a note</span>' +
-        '<p class="hint">Every note starts with a one-day half-life. Each time you recall it without peeking, that half-life doubles — so the notes you actually use become the ones that last.</p>';
+        '<p class="hint">Every note starts with a one-day half-life. Each time you recall it without peeking, that half-life doubles — so the notes you actually use become the ones that last.</p>' +
+        '<p class="hint">The constellation view draws those half-lives as a map: bigger node, longer memory; brighter node, more ink left.</p>';
       return;
     }
 
     var s = C.strength(note, now);
     var due = relativeDue(note, now);
+    var borrowed = C.activationOf(note, now);
     var streakDots = '';
     for (var i = 0; i < 6; i++) streakDots += '<i class="' + (i < Math.min(6, note.streak) ? 'on' : '') + '"></i>';
     var hidden = state.revealed ? 'false' : 'true';
+    var graph = C.linkGraph(state.notes);
+    var neighbours = (graph.neighbours[note.id] || []).slice();
+    // Links pointing *at* this note are part of the memory too.
+    graph.edges.forEach(function (edge) {
+      if (edge.to === note.id && neighbours.indexOf(edge.from) === -1) neighbours.push(edge.from);
+    });
+
+    var chips = neighbours.map(function (id) {
+      var other = null;
+      for (var k = 0; k < state.notes.length; k++) if (state.notes[k].id === id) other = state.notes[k];
+      if (!other) return '';
+      var otherInk = Math.round(C.strength(other, now));
+      return '<button class="link-chip" data-link="' + escapeHtml(other.id) + '" title="' + escapeHtml(other.title) + '">' +
+        '<span class="dot" style="opacity:' + (0.3 + 0.7 * otherInk / 100).toFixed(2) + '"></span>' +
+        '<span>' + escapeHtml(other.title.length > 26 ? other.title.slice(0, 25) + '…' : other.title) + '</span>' +
+        '<span class="pct">' + otherInk + '%</span></button>';
+    }).join('');
+
+    var borrowedBlock = borrowed >= 1
+      ? '<div class="borrowed"><b>+' + Math.round(borrowed) + ' borrowed ink</b><span>A linked note was recalled. This fades within ' + C.formatDays(C.ACTIVATION_HALF_LIFE) + '.</span></div>'
+      : '';
 
     el.panel.innerHTML = '' +
-      '<span class="kicker">' + (note.tag ? escapeHtml(note.tag) + ' · ' : '') + 'ink ' + Math.round(s) + '%</span>' +
+      '<span class="kicker"><span>' + (note.tag ? escapeHtml(note.tag) + ' · ' : '') + C.fadeState(s) + '</span><span>ink ' + Math.round(s) + '%</span></span>' +
       '<h2>' + escapeHtml(note.title) + '</h2>' +
-      '<div class="veil" data-hidden="' + hidden + '"><p class="body">' + escapeHtml(note.body) + '</p></div>' +
+      '<div class="veil" data-hidden="' + hidden + '"><p class="body">' + tokenHtml(note, now) + '</p></div>' +
+      borrowedBlock +
       '<div class="stats">' +
         '<div class="stat"><b>' + C.formatInterval(note) + '</b><span>half-life</span></div>' +
         '<div class="stat"><b>' + note.reviews + '</b><span>recalls</span></div>' +
         '<div class="stat"><b>' + note.streak + '</b><span>streak</span></div>' +
       '</div>' +
-      '<div class="streak" aria-label="Recall streak">' + streakDots + '<span class="meta" style="font-family:var(--mono);font-size:0.72rem;color:var(--ink-dim);margin-left:6px">' + due.text + '</span></div>' +
+      '<div class="streak" aria-label="Recall streak">' + streakDots + '<span class="meta" style="font-family:var(--mono);font-size:0.68rem;color:var(--ink-dim);margin-left:6px">' + due.text + '</span></div>' +
       '<div class="actions">' +
-        '<button class="primary" id="btn-remember">I remembered' + (state.revealed ? '' : '') + '</button>' +
+        '<button class="primary" id="btn-remember">I remembered</button>' +
         '<button id="btn-peek">' + (state.revealed ? 'Hide again' : 'I had to peek') + '</button>' +
       '</div>' +
-      '<p class="hint">Remembered doubles the half-life. Peeking halves it and shows the text.</p>' +
+      (chips ? '<div class="links-block"><span class="kicker">connected</span><div class="link-chips">' + chips + '</div></div>' : '') +
+      '<p class="hint">Remembered doubles the half-life and inks the connected notes. Peeking halves it and shows the text.</p>' +
       '<div class="actions"><button class="ghost" id="btn-delete" style="flex:0 0 auto">Delete</button></div>';
 
     var remember = document.getElementById('btn-remember');
     var peek = document.getElementById('btn-peek');
     var del = document.getElementById('btn-delete');
-    remember.disabled = state.offsetDays > 0;
-    peek.disabled = state.offsetDays > 0;
+    var locked = state.offsetDays > 0;
+    remember.disabled = locked;
+    peek.disabled = locked;
     remember.addEventListener('click', function () { review(true); });
     peek.addEventListener('click', function () { review(false); });
     del.addEventListener('click', removeSelected);
+    el.panel.querySelectorAll('[data-link]').forEach(function (chip) {
+      chip.addEventListener('click', function () { select(chip.getAttribute('data-link')); });
+    });
   }
 
-  function renderForecast() {
+  function renderMap(now) {
+    var layout = C.constellationLayout(state.notes, now, { width: 1000, height: 620 });
+    if (layout.nodes.length === 0) {
+      el.map.innerHTML = '<div class="empty" style="margin:20px"><h3>Nothing to map yet</h3><p>A constellation needs at least one note.</p></div>';
+      el.mapCaption.textContent = '';
+      return;
+    }
+    var parts = [];
+    parts.push('<svg viewBox="0 0 1000 620" role="img" aria-label="Memory constellation: ' + layout.nodes.length + ' notes, ' + layout.edges.length + ' links">');
+    parts.push('<defs><radialGradient id="glow"><stop offset="0%" stop-color="#e9b25f" stop-opacity="0.42"/><stop offset="100%" stop-color="#e9b25f" stop-opacity="0"/></radialGradient></defs>');
+
+    layout.edges.forEach(function (edge) {
+      var source = null, target = null;
+      layout.nodes.forEach(function (n) { if (n.id === edge.from) source = n; if (n.id === edge.to) target = n; });
+      var alive = Math.min(source ? source.ink : 0, target ? target.ink : 0) / 100;
+      var opacity = (0.08 + 0.42 * alive * edge.strength).toFixed(3);
+      parts.push('<line x1="' + edge.x1 + '" y1="' + edge.y1 + '" x2="' + edge.x2 + '" y2="' + edge.y2 + '"' +
+        ' stroke="#efe6d8" stroke-opacity="' + opacity + '" stroke-width="' + (edge.mutual ? 1.5 : 1) + '"' +
+        (edge.mutual ? '' : ' stroke-dasharray="4 5"') + '/>');
+    });
+
+    var maxInterval = Math.max.apply(null, layout.nodes.map(function (n) { return n.intervalDays; }).concat([1]));
+    layout.nodes.forEach(function (node) {
+      var color = STATE_STYLE[node.state] || STATE_STYLE.faint;
+      var glowR = node.radius + 12 + 26 * node.ink / 100;
+      var selectedClass = node.id === state.selectedId ? ' selected' : '';
+      var ping = state.pinged.indexOf(node.id) >= 0 ? ' ping' : '';
+      parts.push('<g class="map-node' + selectedClass + ping + '" data-id="' + escapeHtml(node.id) + '" tabindex="0" role="button" aria-label="' + escapeHtml(node.title) + ', ink ' + Math.round(node.ink) + ' percent">');
+      parts.push('<title>' + escapeHtml(node.title) + ' — ink ' + Math.round(node.ink) + '%, half-life ' + C.formatDays(node.intervalDays) + ', ' + node.degree + ' link' + (node.degree === 1 ? '' : 's') + '</title>');
+      parts.push('<circle class="halo" cx="' + node.x + '" cy="' + node.y + '" r="' + glowR + '" fill="url(#glow)" opacity="' + (0.2 + 0.55 * node.ink / 100).toFixed(2) + '"/>');
+      parts.push('<circle class="core" cx="' + node.x + '" cy="' + node.y + '" r="' + node.radius + '" fill="' + color + '" fill-opacity="' + (0.18 + 0.62 * node.ink / 100).toFixed(2) + '" stroke="' + color + '" stroke-opacity="' + (0.35 + 0.5 * node.ink / 100).toFixed(2) + '" stroke-width="1.2"/>');
+      var label = node.title.length > 26 ? node.title.slice(0, 25) + '…' : node.title;
+      var labelOpacity = Math.max(0.3, Math.min(1, 0.3 + node.ink / 100));
+      parts.push('<text x="' + node.x + '" y="' + (node.y + node.radius + 16) + '" text-anchor="middle" style="opacity:' + labelOpacity.toFixed(2) + '">' + escapeHtml(label) + '</text>');
+      parts.push('<text class="meta" x="' + node.x + '" y="' + (node.y + node.radius + 29) + '" text-anchor="middle" style="opacity:' + (0.35 + 0.45 * node.ink / 100).toFixed(2) + '">' + Math.round(node.ink) + '% · ' + C.formatDays(node.intervalDays) + '</text>');
+      parts.push('</g>');
+    });
+    parts.push('</svg>');
+    el.map.innerHTML = parts.join('');
+
+    var health = C.collectionHealth(state.notes, now);
+    var unresolved = layout.unresolved.length;
+    el.mapCaption.innerHTML = 'A memory survives through its neighbours. Recalling a note lends up to <b style="color:var(--ink)">' +
+      Math.round(C.ACTIVATION_CAP) + ' points</b> of ink to the notes it links to, decaying over ' + C.formatDays(C.ACTIVATION_HALF_LIFE) +
+      '. Collection at <b style="color:var(--ink)">' + health + '%</b>.' +
+      (unresolved ? ' ' + unresolved + ' link' + (unresolved === 1 ? '' : 's') + ' point at a note that no longer exists.' : '');
+  }
+
+  function renderForecast(now) {
     var rows = C.fadingWithin(state.notes, 14, C.THRESHOLDS.faint);
     if (rows.length === 0) {
       el.forecast.innerHTML = '<li><span>Nothing slips out of reach in the next two weeks.</span></li>';
@@ -938,24 +1878,37 @@
     state.selectedId = id;
     state.revealed = false;
     render();
+    if (state.view === 'map') renderMap(nowMs());
   }
 
   function review(remembered) {
-    if (state.offsetDays > 0) return;
-    var note = selected();
-    if (!note) return;
-    var now = realNow();
-    var updated = remembered ? C.reviewSuccess(note, now) : C.reviewReveal(note, now);
-    state.notes = state.notes.map(function (n) { return n.id === note.id ? updated : n; });
+    var result = C.reviewNote(state.notes, state.selectedId, remembered, realNow(), { offsetDays: state.offsetDays });
+    if (result.blocked) {
+      if (result.blocked === 'preview') toast('The time machine is a preview — reviews are paused.');
+      return;
+    }
+    state.notes = result.notes;
     state.revealed = true;
+    state.pinged = (result.changed || []).map(function (row) { return row.id; });
     save();
     render();
-    toast(remembered ? 'Half-life doubled — ' + C.formatInterval(updated) + '.' : 'Half-life halved — ' + C.formatInterval(updated) + '.');
+    if (state.view === 'map') renderMap(nowMs());
+    var neighbours = (result.changed || []).length;
+    var message = remembered
+      ? 'Half-life doubled — ' + C.formatInterval(selected() || {}) + '.'
+      : 'Half-life halved — ' + C.formatInterval(selected() || {}) + '.';
+    if (neighbours) {
+      message += ' ' + neighbours + ' linked note' + (neighbours === 1 ? '' : 's') + ' borrowed ink.';
+    }
+    toast(message);
+    var card = el.notes.querySelector('.note[data-id="' + state.selectedId + '"]');
+    if (card) card.classList.add('flash');
   }
 
   function removeSelected() {
     var note = selected();
     if (!note) return;
+    if (state.offsetDays > 0) { toast('Reviews and edits are paused while previewing.'); return; }
     if (!window.confirm('Delete “' + note.title + '”? This cannot be undone.')) return;
     state.notes = state.notes.filter(function (n) { return n.id !== note.id; });
     state.selectedId = null;
@@ -964,10 +1917,18 @@
     toast('Note deleted.');
   }
 
+  function refreshDatalist() {
+    el.datalist.innerHTML = state.notes.map(function (n) {
+      return '<option value="' + escapeHtml(n.title) + '"></option>';
+    }).join('');
+  }
+
   function openComposer() {
     el.title.value = '';
     el.body.value = '';
     el.tag.value = '';
+    el.link.value = '';
+    refreshDatalist();
     el.composer.showModal();
     window.setTimeout(function () { el.title.focus(); }, 30);
   }
@@ -976,6 +1937,10 @@
     var title = el.title.value.trim();
     var body = el.body.value.trim();
     if (!title && !body) { toast('Write a line first.'); return false; }
+    var link = el.link.value.trim();
+    if (link && body.indexOf('[[' + link + ']]') === -1) {
+      body = (body ? body + '\n\n' : '') + '[[' + link + ']]';
+    }
     var note = C.makeNote({ title: title, body: body, tag: el.tag.value }, realNow());
     state.notes.unshift(note);
     state.selectedId = note.id;
@@ -986,35 +1951,52 @@
     return true;
   }
 
-  function exportJson() {
-    var payload = JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), notes: state.notes }, null, 2);
-    var blob = new Blob([payload], { type: 'application/json' });
+  function download(name, text, type) {
+    var blob = new Blob([text], { type: type });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
-    a.download = 'faded-notes-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     a.remove();
     window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    toast('Exported ' + state.notes.length + ' notes.');
   }
 
-  function importJson(file) {
+  function exportAs(kind) {
+    var stamp = new Date().toISOString().slice(0, 10);
+    if (kind === 'markdown') {
+      download('faded-notes-' + stamp + '.md', C.toMarkdown(state.notes, realNow()), 'text/markdown');
+      toast('Exported ' + state.notes.length + ' notes as Markdown.');
+    } else {
+      download('faded-notes-' + stamp + '.json', JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), notes: state.notes }, null, 2), 'application/json');
+      toast('Exported ' + state.notes.length + ' notes as JSON.');
+    }
+    el.exportMenu.open = false;
+  }
+
+  function importFile(file) {
     var reader = new FileReader();
     reader.onload = function () {
-      try {
-        var parsed = JSON.parse(String(reader.result));
-        var clean = C.sanitizeNotes(parsed);
-        if (clean.notes.length === 0) { toast('No usable notes in that file.'); return; }
-        state.notes = clean.notes;
-        state.selectedId = null;
-        save();
-        render();
-        toast('Imported ' + clean.notes.length + ' notes' + (clean.dropped ? ', skipped ' + clean.dropped : '') + '.');
-      } catch (e) {
-        toast('That file is not valid JSON.');
+      var text = String(reader.result);
+      var clean;
+      if (/\.(md|markdown)$/i.test(file.name) || /^#\s+Faded/m.test(text)) {
+        clean = C.fromMarkdown(text, realNow());
+        if (clean.error) { toast('That file is not a Faded Markdown export.'); return; }
+      } else {
+        try {
+          clean = C.sanitizeNotes(JSON.parse(text));
+        } catch (e) {
+          toast('That file is not valid JSON.');
+          return;
+        }
       }
+      if (clean.notes.length === 0) { toast('No usable notes in that file.'); return; }
+      state.notes = clean.notes;
+      state.selectedId = null;
+      save();
+      render();
+      toast('Imported ' + clean.notes.length + ' notes' + (clean.dropped ? ', skipped ' + clean.dropped : '') + '.');
     };
     reader.readAsText(file);
   }
@@ -1043,18 +2025,34 @@
     select(card.dataset.id);
   });
 
+  el.map.addEventListener('click', function (event) {
+    var node = event.target.closest('.map-node');
+    if (node) select(node.getAttribute('data-id'));
+  });
+  el.map.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    var node = event.target.closest('.map-node');
+    if (!node) return;
+    event.preventDefault();
+    select(node.getAttribute('data-id'));
+  });
+
+  document.querySelectorAll('.views button').forEach(function (tab) {
+    tab.addEventListener('click', function () { setView(tab.dataset.view); });
+  });
+
   document.getElementById('btn-add').addEventListener('click', openComposer);
   document.getElementById('btn-review').addEventListener('click', function () {
     var queue = C.reviewQueue(state.notes, nowMs());
     if (queue.length === 0) return;
     select(queue[0].note.id);
-    if (queue[0].strength < C.THRESHOLDS.worn) state.revealed = false;
-    render();
   });
-  document.getElementById('btn-export').addEventListener('click', exportJson);
+  document.querySelectorAll('[data-export]').forEach(function (button) {
+    button.addEventListener('click', function () { exportAs(button.dataset.export); });
+  });
   document.getElementById('btn-import').addEventListener('click', function () { el.file.click(); });
   el.file.addEventListener('change', function () {
-    if (el.file.files && el.file.files[0]) importJson(el.file.files[0]);
+    if (el.file.files && el.file.files[0]) importFile(el.file.files[0]);
     el.file.value = '';
   });
 
@@ -1063,7 +2061,6 @@
     var kept = addNote();
     if (!kept) event.preventDefault();
   });
-  el.composer.addEventListener('close', function () { /* form values are read on submit */ });
 
   el.clock.addEventListener('input', function () { setOffset(Number(el.clock.value)); });
   document.querySelectorAll('.chips button').forEach(function (b) {
@@ -1078,9 +2075,14 @@
       var queue = C.reviewQueue(state.notes, nowMs());
       if (queue.length) select(queue[0].note.id);
     }
+    if (event.key === 'g' || event.key === 'G') setView(state.view === 'map' ? 'notes' : 'map');
     if (event.key === '1' && selected()) review(true);
     if (event.key === '2' && selected()) review(false);
     if (event.key === 'Escape') { state.selectedId = null; render(); }
+  });
+
+  document.addEventListener('click', function (event) {
+    if (el.exportMenu.open && !el.exportMenu.contains(event.target)) el.exportMenu.open = false;
   });
 
   load();
