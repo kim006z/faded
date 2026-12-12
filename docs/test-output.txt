@@ -1,0 +1,27 @@
+ok   strength is 100 at the moment of review
+ok   strength halves after one interval
+ok   strength is 25 after two intervals
+ok   strength never goes negative for very old notes
+ok   future timestamps do not exceed 100
+ok   missing or broken interval falls back to 1 day
+ok   fade states map at the documented thresholds
+ok   opacity and blur stay inside their ranges
+ok   a successful recall doubles the interval and caps it
+ok   revealing a note halves the interval and breaks the streak
+ok   a review resets strength to 100
+ok   dueAt lands on 60% strength
+ok   isDue is false before the due moment and true after
+ok   review queue puts the weakest note first
+ok   collection health is the mean strength
+ok   fadingWithin finds only notes that cross the line in the window
+ok   projectedStrength never exceeds 100 and trends down
+ok   makeNote trims input and refuses empty notes
+ok   makeNote uses the body as a fallback title
+ok   sanitizeNotes keeps good rows and drops junk
+ok   sanitizeNotes accepts an export envelope
+ok   demo notes load with a spread of strengths
+ok   formatDays is readable at every scale
+ok   a full review cycle keeps a well-known note alive for months
+ok   a neglected note cannot be rescued by one late review alone
+
+25/25 passed, 0 failed

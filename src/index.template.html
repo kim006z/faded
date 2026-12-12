@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faded — notes that fade unless you use them</title>
+<meta name="description" content="A notes app whose ink fades when you stop revisiting it. Review a note and it sharpens; neglect it and it goes quiet.">
+<style>
+  :root {
+    --ink: #efe6d8;
+    --ink-dim: #a89e8f;
+    --paper: #14110e;
+    --card: #1c1815;
+    --card-2: #221d19;
+    --line: #322a24;
+    --amber: #e9b25f;
+    --amber-soft: rgba(233, 178, 95, 0.14);
+    --green: #8fb98a;
+    --red: #d98a7a;
+    --radius: 14px;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+    --sans: ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    background:
+      radial-gradient(1100px 500px at 80% -10%, rgba(233,178,95,0.10), transparent 60%),
+      radial-gradient(800px 400px at 10% 110%, rgba(143,185,138,0.06), transparent 60%),
+      var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  a { color: var(--amber); }
+
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px 13px;
+    cursor: pointer;
+    transition: border-color 120ms ease, background 120ms ease, transform 80ms ease;
+  }
+  button:hover { border-color: #4a3f36; background: rgba(255,255,255,0.03); }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 2px;
+  }
+
+  .primary {
+    background: var(--amber);
+    border-color: var(--amber);
+    color: #201a12;
+    font-weight: 600;
+  }
+  .primary:hover { background: #f0bd70; border-color: #f0bd70; }
+
+  .ghost { border-color: transparent; color: var(--ink-dim); }
+  .ghost:hover { color: var(--ink); }
+
+  /* ---------- header ---------- */
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+    padding: 22px clamp(18px, 4vw, 44px) 18px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(20,17,14,0.72);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+
+  .brand { display: flex; align-items: baseline; gap: 12px; margin-right: auto; }
+  .brand h1 {
+    font-family: var(--serif);
+    font-size: 1.55rem;
+    letter-spacing: 0.01em;
+    margin: 0;
+    font-weight: 500;
+  }
+  .brand h1 .dot { color: var(--amber); }
+  .brand .tagline { color: var(--ink-dim); font-size: 0.83rem; }
+
+  .health {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+  }
+  .health .label { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
+  .health .value { font-family: var(--mono); font-size: 1.05rem; }
+  .health .value.weak { color: var(--red); }
+  .meter { width: 74px; height: 5px; border-radius: 99px; background: #2b241e; overflow: hidden; }
+  .meter > i { display: block; height: 100%; background: linear-gradient(90deg, var(--red), var(--amber), var(--green)); border-radius: 99px; transition: width 260ms ease; }
+
+  /* ---------- time machine ---------- */
+
+  .timebar {
+    padding: 14px clamp(18px, 4vw, 44px);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    background: var(--card);
+  }
+  .timebar .title { font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-dim); }
+  .timebar input[type="range"] { flex: 1 1 240px; min-width: 160px; accent-color: var(--amber); }
+  .timebar .readout { font-family: var(--mono); font-size: 0.9rem; min-width: 62px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips button { padding: 5px 10px; font-size: 0.78rem; border-radius: 999px; }
+  .chips button[aria-pressed="true"] { background: var(--amber-soft); border-color: var(--amber); color: var(--amber); }
+  .preview-note {
+    display: none;
+    font-size: 0.8rem;
+    color: var(--amber);
+    background: var(--amber-soft);
+    border: 1px solid rgba(233,178,95,0.35);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  body.previewing .preview-note { display: inline-block; }
+
+  /* ---------- layout ---------- */
+
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: 26px;
+    padding: 24px clamp(18px, 4vw, 44px) 80px;
+    max-width: 1360px;
+    margin: 0 auto;
+    align-items: start;
+  }
+  @media (max-width: 980px) {
+    main { grid-template-columns: minmax(0, 1fr); }
+    .panel { position: static !important; }
+  }
+
+  .list-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .list-head h2 { font-family: var(--serif); font-weight: 500; font-size: 1.1rem; margin: 0 auto 0 0; }
+  .list-head .count { font-family: var(--mono); color: var(--ink-dim); font-size: 0.8rem; }
+
+  .grid { display: grid; gap: 14px; }
+
+  /* ---------- note card ---------- */
+
+  .note {
+    position: relative;
+    text-align: left;
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px 18px 14px;
+    display: grid;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .note:hover { border-color: #453a31; }
+  .note[aria-current="true"] { border-color: var(--amber); background: var(--card-2); }
+  .note .row { display: flex; align-items: center; gap: 8px; }
+  .note h3 {
+    font-family: var(--serif);
+    font-size: 1.04rem;
+    font-weight: 500;
+    margin: 0;
+    line-height: 1.35;
+    flex: 1;
+  }
+  .note .tag {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 2px 8px;
+    white-space: nowrap;
+  }
+  .note .body {
+    font-family: var(--serif);
+    font-size: 0.95rem;
+    line-height: 1.55;
+    color: var(--ink);
+    margin: 0;
+    transition: opacity 320ms ease, filter 320ms ease;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .note .foot { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+  .note .bar { flex: 1; height: 3px; border-radius: 99px; background: #2b241e; overflow: hidden; }
+  .note .bar > i { display: block; height: 100%; border-radius: 99px; background: var(--amber); }
+  .note .meta { font-family: var(--mono); font-size: 0.72rem; color: var(--ink-dim); white-space: nowrap; }
+  .note .meta.due { color: var(--amber); }
+  .note.gone { background: #171310; }
+  .note.gone .body { color: transparent; }
+  .note .ghost { display: grid; gap: 7px; padding: 5px 0 7px; }
+  .note .ghost i { display: block; height: 9px; border-radius: 4px; background: linear-gradient(90deg, rgba(239,230,216,0.20), rgba(239,230,216,0.05)); }
+  .note .ghost i:nth-child(2) { width: 91%; }
+  .note .ghost i:nth-child(3) { width: 63%; }
+
+  .empty {
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    padding: 34px 24px;
+    text-align: center;
+    color: var(--ink-dim);
+  }
+  .empty h3 { font-family: var(--serif); color: var(--ink); font-weight: 500; margin: 0 0 8px; }
+  .empty p { margin: 0 0 16px; font-size: 0.9rem; }
+
+  /* ---------- side panel ---------- */
+
+  .panel {
+    position: sticky;
+    top: 118px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px;
+    display: grid;
+    gap: 14px;
+  }
+  .panel .kicker { font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-dim); }
+  .panel h2 { font-family: var(--serif); font-weight: 500; font-size: 1.2rem; margin: 0; line-height: 1.35; }
+  .panel .body {
+    font-family: var(--serif);
+    font-size: 0.98rem;
+    line-height: 1.62;
+    margin: 0;
+    white-space: pre-wrap;
+    transition: filter 260ms ease, opacity 260ms ease;
+  }
+  .panel .veil {
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .panel .veil[data-hidden="true"] .body { filter: blur(7px); opacity: 0.55; user-select: none; }
+  .panel .veil[data-hidden="true"]::after {
+    content: "peek, or trust yourself";
+    position: absolute;
+    inset: auto 0 0 0;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    padding: 22px 0 8px;
+    background: linear-gradient(transparent, var(--card) 70%);
+    pointer-events: none;
+  }
+  .panel .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .panel .stat { background: #191512; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; }
+  .panel .stat b { display: block; font-family: var(--mono); font-size: 0.95rem; font-weight: 500; }
+  .panel .stat span { font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); }
+  .panel .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .panel .actions button { flex: 1 1 120px; }
+  .panel .hint { font-size: 0.78rem; color: var(--ink-dim); margin: 0; }
+  .streak { display: flex; gap: 4px; align-items: center; }
+  .streak i { width: 7px; height: 7px; border-radius: 50%; background: #332b24; display: block; }
+  .streak i.on { background: var(--green); }
+
+  /* ---------- forecast ---------- */
+
+  .forecast { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 18px; }
+  .forecast h2 { font-family: var(--serif); font-weight: 500; font-size: 1.05rem; margin: 0 0 10px; }
+  .forecast ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .forecast li { display: flex; gap: 10px; font-size: 0.86rem; color: var(--ink-dim); }
+  .forecast li b { font-family: var(--mono); color: var(--amber); font-weight: 500; min-width: 42px; }
+  .forecast li span { color: var(--ink); }
+
+  /* ---------- dialog ---------- */
+
+  dialog {
+    background: var(--card-2);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 0;
+    width: min(560px, calc(100vw - 32px));
+  }
+  dialog::backdrop { background: rgba(8,7,6,0.66); backdrop-filter: blur(2px); }
+  dialog form { padding: 22px; display: grid; gap: 14px; }
+  dialog h2 { font-family: var(--serif); font-weight: 500; font-size: 1.15rem; margin: 0; }
+  dialog label { display: grid; gap: 6px; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); }
+  dialog input, dialog textarea {
+    font-family: var(--serif);
+    font-size: 0.98rem;
+    color: var(--ink);
+    background: #14110e;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    width: 100%;
+    resize: vertical;
+  }
+  dialog textarea { min-height: 110px; line-height: 1.55; }
+  dialog .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+  .sheet { display: grid; gap: 8px; }
+  .sheet label { font-family: var(--mono); }
+
+  /* ---------- toast ---------- */
+
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: 26px;
+    transform: translate(-50%, 20px);
+    background: #2a231c;
+    border: 1px solid #4a3f36;
+    color: var(--ink);
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 0.86rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease, transform 200ms ease;
+    z-index: 60;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  footer.page {
+    border-top: 1px solid var(--line);
+    color: var(--ink-dim);
+    font-size: 0.78rem;
+    padding: 18px clamp(18px, 4vw, 44px) 40px;
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  footer.page b { color: var(--ink); font-weight: 500; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <h1>Faded<span class="dot">.</span></h1>
+    <span class="tagline">notes that fade unless you use them</span>
+  </div>
+  <div class="health" title="Mean ink strength across all notes">
+    <span class="label">memory health</span>
+    <span class="value" id="health-value">100</span>
+    <div class="meter" aria-hidden="true"><i id="health-bar" style="width:100%"></i></div>
+  </div>
+  <button class="primary" id="btn-add">New note</button>
+</header>
+
+<div class="timebar">
+  <span class="title">time machine</span>
+  <input type="range" id="clock" min="0" max="90" step="1" value="0" aria-label="Preview how the notes will look in the future">
+  <span class="readout" id="clock-readout">today</span>
+  <div class="chips" role="group" aria-label="Jump to a preview">
+    <button data-days="0" aria-pressed="true">today</button>
+    <button data-days="7" aria-pressed="false">+7d</button>
+    <button data-days="30" aria-pressed="false">+30d</button>
+    <button data-days="90" aria-pressed="false">+90d</button>
+  </div>
+  <span class="preview-note">preview — reviews are paused</span>
+</div>
+
+<main>
+  <section aria-labelledby="list-title">
+    <div class="list-head">
+      <h2 id="list-title">Your notes</h2>
+      <span class="count" id="list-count"></span>
+      <button id="btn-review" title="Open the weakest note">Review weakest</button>
+      <button class="ghost" id="btn-export">Export</button>
+      <button class="ghost" id="btn-import">Import</button>
+      <input type="file" id="file-import" accept="application/json,.json" hidden>
+    </div>
+    <div class="grid" id="notes"></div>
+
+    <div class="forecast" id="forecast-wrap">
+      <h2>What fades next</h2>
+      <ul id="forecast"></ul>
+    </div>
+  </section>
+
+  <aside class="panel" id="panel" aria-live="polite">
+    <span class="kicker">select a note</span>
+    <p class="hint">Every note starts with a one-day half-life. Each time you recall it without peeking, that half-life doubles — so the notes you actually use become the ones that last.</p>
+  </aside>
+</main>
+
+<footer class="page">
+  <span><b>Faded</b> · a single HTML file, no account, no server. Your notes live in this browser only.</span>
+  <span id="footer-hint">Press <b>N</b> for a new note, <b>R</b> for the weakest one.</span>
+</footer>
+
+<dialog id="composer">
+  <form method="dialog" id="composer-form">
+    <h2>New note</h2>
+    <label>Title<input type="text" id="new-title" maxlength="200" placeholder="A thought worth keeping"></label>
+    <label>Note<textarea id="new-body" maxlength="20000" placeholder="What do you want to still know in a month?"></textarea></label>
+    <label>Tag (optional)<input type="text" id="new-tag" maxlength="24" placeholder="work, kitchen, systems…"></label>
+    <div class="dialog-actions">
+      <button value="cancel" formnovalidate>Cancel</button>
+      <button value="save" class="primary" id="btn-save">Keep it</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/*__CORE__*/
+</script>
+<script>
+(function () {
+  'use strict';
+  var C = window.FadedCore;
+  var STORAGE_KEY = 'faded.notes.v1';
+  var DAY = C.DAY_MS;
+
+  var state = {
+    notes: [],
+    selectedId: null,
+    offsetDays: 0,
+    revealed: false
+  };
+
+  var el = {
+    notes: document.getElementById('notes'),
+    count: document.getElementById('list-count'),
+    healthValue: document.getElementById('health-value'),
+    healthBar: document.getElementById('health-bar'),
+    clock: document.getElementById('clock'),
+    readout: document.getElementById('clock-readout'),
+    forecast: document.getElementById('forecast'),
+    forecastWrap: document.getElementById('forecast-wrap'),
+    panel: document.getElementById('panel'),
+    toast: document.getElementById('toast'),
+    composer: document.getElementById('composer'),
+    form: document.getElementById('composer-form'),
+    title: document.getElementById('new-title'),
+    body: document.getElementById('new-body'),
+    tag: document.getElementById('new-tag'),
+    file: document.getElementById('file-import')
+  };
+
+  function nowMs() { return Date.now() + state.offsetDays * DAY; }
+  function realNow() { return Date.now(); }
+
+  /* ---------- storage ---------- */
+
+  function load() {
+    var raw = null;
+    try { raw = window.localStorage.getItem(STORAGE_KEY); } catch (e) { raw = null; }
+    if (!raw) {
+      state.notes = C.demoNotes(realNow());
+      save();
+      return;
+    }
+    try {
+      var parsed = JSON.parse(raw);
+      state.notes = C.sanitizeNotes(parsed).notes;
+    } catch (e) {
+      state.notes = C.demoNotes(realNow());
+    }
+  }
+
+  function save() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, notes: state.notes }));
+    } catch (e) { /* private mode — the session still works */ }
+  }
+
+  /* ---------- helpers ---------- */
+
+  function toast(message) {
+    el.toast.textContent = message;
+    el.toast.classList.add('show');
+    window.clearTimeout(toast.timer);
+    toast.timer = window.setTimeout(function () { el.toast.classList.remove('show'); }, 2200);
+  }
+
+  function selected() {
+    for (var i = 0; i < state.notes.length; i++) if (state.notes[i].id === state.selectedId) return state.notes[i];
+    return null;
+  }
+
+  function relativeDue(note, now) {
+    var due = C.dueAt(note);
+    var delta = (due - now) / DAY;
+    if (delta <= 0) return { text: 'due now', due: true };
+    return { text: 'due in ' + C.formatDays(delta), due: false };
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  /* ---------- render ---------- */
+
+  function render() {
+    var now = nowMs();
+    document.body.classList.toggle('previewing', state.offsetDays > 0);
+    el.readout.textContent = state.offsetDays === 0 ? 'today' : '+' + state.offsetDays + 'd';
+
+    var health = C.collectionHealth(state.notes, now);
+    el.healthValue.textContent = String(health);
+    el.healthValue.classList.toggle('weak', health < 45);
+    el.healthBar.style.width = health + '%';
+
+    renderList(now);
+    renderPanel(now);
+    renderForecast();
+  }
+
+  function renderList(now) {
+    el.count.textContent = state.notes.length + (state.notes.length === 1 ? ' note' : ' notes');
+
+    if (state.notes.length === 0) {
+      el.notes.innerHTML = '<div class="empty"><h3>Nothing to forget yet</h3><p>Write the first note. It will start fading in a day.</p><button class="primary" id="empty-add">Write a note</button></div>';
+      var btn = document.getElementById('empty-add');
+      if (btn) btn.addEventListener('click', openComposer);
+      return;
+    }
+
+    var order = C.reviewQueue(state.notes, now).map(function (row) { return row.note; });
+    var html = order.map(function (note) {
+      var s = C.strength(note, now);
+      var status = C.fadeState(s);
+      var due = relativeDue(note, now);
+      var selected = note.id === state.selectedId ? ' aria-current="true"' : '';
+      var bodyStyle = 'opacity:' + C.opacityFor(s).toFixed(3) + ';filter:blur(' + C.blurFor(s).toFixed(1) + 'px)';
+      return '' +
+        '<div class="note ' + status + '" role="button" tabindex="0" data-id="' + escapeHtml(note.id) + '"' + selected + '>' +
+          '<span class="row">' +
+            '<h3>' + escapeHtml(note.title) + '</h3>' +
+            (note.tag ? '<span class="tag">' + escapeHtml(note.tag) + '</span>' : '') +
+          '</span>' +
+          (status === 'gone'
+            ? '<span class="ghost" aria-label="This note has gone quiet"><i></i><i></i><i></i></span>'
+            : (note.body ? '<p class="body" style="' + bodyStyle + '">' + escapeHtml(note.body) + '</p>' : '')) +
+          '<span class="foot">' +
+            '<span class="bar" aria-hidden="true"><i style="width:' + Math.round(s) + '%"></i></span>' +
+            '<span class="meta' + (due.due ? ' due' : '') + '">' + Math.round(s) + '% · ' + (status === 'gone' ? 'gone quiet' : due.text) + '</span>' +
+          '</span>' +
+        '</div>';
+    }).join('');
+
+    el.notes.innerHTML = html;
+  }
+
+  function renderPanel(now) {
+    var note = selected();
+    if (!note) {
+      el.panel.innerHTML = '<span class="kicker">select a note</span>' +
+        '<p class="hint">Every note starts with a one-day half-life. Each time you recall it without peeking, that half-life doubles — so the notes you actually use become the ones that last.</p>';
+      return;
+    }
+
+    var s = C.strength(note, now);
+    var due = relativeDue(note, now);
+    var streakDots = '';
+    for (var i = 0; i < 6; i++) streakDots += '<i class="' + (i < Math.min(6, note.streak) ? 'on' : '') + '"></i>';
+    var hidden = state.revealed ? 'false' : 'true';
+
+    el.panel.innerHTML = '' +
+      '<span class="kicker">' + (note.tag ? escapeHtml(note.tag) + ' · ' : '') + 'ink ' + Math.round(s) + '%</span>' +
+      '<h2>' + escapeHtml(note.title) + '</h2>' +
+      '<div class="veil" data-hidden="' + hidden + '"><p class="body">' + escapeHtml(note.body) + '</p></div>' +
+      '<div class="stats">' +
+        '<div class="stat"><b>' + C.formatInterval(note) + '</b><span>half-life</span></div>' +
+        '<div class="stat"><b>' + note.reviews + '</b><span>recalls</span></div>' +
+        '<div class="stat"><b>' + note.streak + '</b><span>streak</span></div>' +
+      '</div>' +
+      '<div class="streak" aria-label="Recall streak">' + streakDots + '<span class="meta" style="font-family:var(--mono);font-size:0.72rem;color:var(--ink-dim);margin-left:6px">' + due.text + '</span></div>' +
+      '<div class="actions">' +
+        '<button class="primary" id="btn-remember">I remembered' + (state.revealed ? '' : '') + '</button>' +
+        '<button id="btn-peek">' + (state.revealed ? 'Hide again' : 'I had to peek') + '</button>' +
+      '</div>' +
+      '<p class="hint">Remembered doubles the half-life. Peeking halves it and shows the text.</p>' +
+      '<div class="actions"><button class="ghost" id="btn-delete" style="flex:0 0 auto">Delete</button></div>';
+
+    var remember = document.getElementById('btn-remember');
+    var peek = document.getElementById('btn-peek');
+    var del = document.getElementById('btn-delete');
+    remember.disabled = state.offsetDays > 0;
+    peek.disabled = state.offsetDays > 0;
+    remember.addEventListener('click', function () { review(true); });
+    peek.addEventListener('click', function () { review(false); });
+    del.addEventListener('click', removeSelected);
+  }
+
+  function renderForecast() {
+    var rows = C.fadingWithin(state.notes, 14, C.THRESHOLDS.faint);
+    if (rows.length === 0) {
+      el.forecast.innerHTML = '<li><span>Nothing slips out of reach in the next two weeks.</span></li>';
+      return;
+    }
+    el.forecast.innerHTML = rows.slice(0, 6).map(function (row) {
+      return '<li><b>' + C.formatDays(row.crossingDay) + '</b><span>' + escapeHtml(row.title) + ' goes quiet</span></li>';
+    }).join('');
+  }
+
+  /* ---------- actions ---------- */
+
+  function select(id) {
+    state.selectedId = id;
+    state.revealed = false;
+    render();
+  }
+
+  function review(remembered) {
+    if (state.offsetDays > 0) return;
+    var note = selected();
+    if (!note) return;
+    var now = realNow();
+    var updated = remembered ? C.reviewSuccess(note, now) : C.reviewReveal(note, now);
+    state.notes = state.notes.map(function (n) { return n.id === note.id ? updated : n; });
+    state.revealed = true;
+    save();
+    render();
+    toast(remembered ? 'Half-life doubled — ' + C.formatInterval(updated) + '.' : 'Half-life halved — ' + C.formatInterval(updated) + '.');
+  }
+
+  function removeSelected() {
+    var note = selected();
+    if (!note) return;
+    if (!window.confirm('Delete “' + note.title + '”? This cannot be undone.')) return;
+    state.notes = state.notes.filter(function (n) { return n.id !== note.id; });
+    state.selectedId = null;
+    save();
+    render();
+    toast('Note deleted.');
+  }
+
+  function openComposer() {
+    el.title.value = '';
+    el.body.value = '';
+    el.tag.value = '';
+    el.composer.showModal();
+    window.setTimeout(function () { el.title.focus(); }, 30);
+  }
+
+  function addNote() {
+    var title = el.title.value.trim();
+    var body = el.body.value.trim();
+    if (!title && !body) { toast('Write a line first.'); return false; }
+    var note = C.makeNote({ title: title, body: body, tag: el.tag.value }, realNow());
+    state.notes.unshift(note);
+    state.selectedId = note.id;
+    state.revealed = false;
+    save();
+    render();
+    toast('Kept. It starts fading tomorrow.');
+    return true;
+  }
+
+  function exportJson() {
+    var payload = JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), notes: state.notes }, null, 2);
+    var blob = new Blob([payload], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'faded-notes-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    toast('Exported ' + state.notes.length + ' notes.');
+  }
+
+  function importJson(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var parsed = JSON.parse(String(reader.result));
+        var clean = C.sanitizeNotes(parsed);
+        if (clean.notes.length === 0) { toast('No usable notes in that file.'); return; }
+        state.notes = clean.notes;
+        state.selectedId = null;
+        save();
+        render();
+        toast('Imported ' + clean.notes.length + ' notes' + (clean.dropped ? ', skipped ' + clean.dropped : '') + '.');
+      } catch (e) {
+        toast('That file is not valid JSON.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function setOffset(days) {
+    state.offsetDays = days;
+    el.clock.value = String(days);
+    document.querySelectorAll('.chips button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(Number(b.dataset.days) === days));
+    });
+    render();
+  }
+
+  /* ---------- events ---------- */
+
+  el.notes.addEventListener('click', function (event) {
+    var card = event.target.closest('.note');
+    if (card) select(card.dataset.id);
+  });
+
+  el.notes.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    var card = event.target.closest('.note');
+    if (!card) return;
+    event.preventDefault();
+    select(card.dataset.id);
+  });
+
+  document.getElementById('btn-add').addEventListener('click', openComposer);
+  document.getElementById('btn-review').addEventListener('click', function () {
+    var queue = C.reviewQueue(state.notes, nowMs());
+    if (queue.length === 0) return;
+    select(queue[0].note.id);
+    if (queue[0].strength < C.THRESHOLDS.worn) state.revealed = false;
+    render();
+  });
+  document.getElementById('btn-export').addEventListener('click', exportJson);
+  document.getElementById('btn-import').addEventListener('click', function () { el.file.click(); });
+  el.file.addEventListener('change', function () {
+    if (el.file.files && el.file.files[0]) importJson(el.file.files[0]);
+    el.file.value = '';
+  });
+
+  el.form.addEventListener('submit', function (event) {
+    if (event.submitter && event.submitter.value === 'cancel') return;
+    var kept = addNote();
+    if (!kept) event.preventDefault();
+  });
+  el.composer.addEventListener('close', function () { /* form values are read on submit */ });
+
+  el.clock.addEventListener('input', function () { setOffset(Number(el.clock.value)); });
+  document.querySelectorAll('.chips button').forEach(function (b) {
+    b.addEventListener('click', function () { setOffset(Number(b.dataset.days)); });
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.target.matches('input, textarea')) return;
+    if (el.composer.open) return;
+    if (event.key === 'n' || event.key === 'N') { event.preventDefault(); openComposer(); }
+    if (event.key === 'r' || event.key === 'R') {
+      var queue = C.reviewQueue(state.notes, nowMs());
+      if (queue.length) select(queue[0].note.id);
+    }
+    if (event.key === '1' && selected()) review(true);
+    if (event.key === '2' && selected()) review(false);
+    if (event.key === 'Escape') { state.selectedId = null; render(); }
+  });
+
+  load();
+  if (!state.selectedId && state.notes.length) state.selectedId = C.reviewQueue(state.notes, nowMs())[0].note.id;
+  render();
+  window.setInterval(function () { if (state.offsetDays === 0) render(); }, 60000);
+})();
+</script>
+</body>
+</html>

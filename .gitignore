@@ -1,0 +1,3 @@
+dist/*.map
+__pycache__/
+.DS_Store
