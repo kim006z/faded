@@ -322,6 +322,7 @@
     overflow: hidden;
   }
   .note .tok { transition: opacity 420ms ease; }
+  .wlink { text-decoration: underline dotted rgba(233,178,95,0.5); text-underline-offset: 3px; }
   .tok-ghost {
     display: inline-block;
     height: 0.62em;
@@ -1642,20 +1643,40 @@
   }
 
   /** Word-by-word markup: important words hold their ink, filler turns to bars. */
-  function tokenHtml(note, now) {
-    var spans = C.tokenSpans(note, now);
+  function renderTokens(text, ink) {
     var html = '';
-    for (var i = 0; i < spans.length; i++) {
-      var span = spans[i];
-      if (span.space) { html += escapeHtml(span.text); continue; }
-      if (span.ghost) {
-        var width = Math.max(2, Math.min(13, span.text.length));
+    var tokens = C.tokenize(text);
+    for (var i = 0; i < tokens.length; i++) {
+      var token = tokens[i];
+      if (token.space) { html += escapeHtml(token.text); continue; }
+      var value = C.tokenInk(ink, token.weight);
+      if (token.kind === 'word' && value < C.TOKEN_GHOST_INK && token.text.length > 1) {
+        var width = Math.max(2, Math.min(13, token.text.length));
         html += '<i class="tok-ghost" style="width:' + width + 'ch" aria-hidden="true"></i>';
         continue;
       }
-      var opacity = (0.1 + 0.9 * span.ink / 100).toFixed(2);
-      html += '<span class="tok" style="opacity:' + opacity + '">' + escapeHtml(span.text) + '</span>';
+      var opacity = (0.1 + 0.9 * value / 100).toFixed(2);
+      html += '<span class="tok" style="opacity:' + opacity + '">' + escapeHtml(token.text) + '</span>';
     }
+    return html;
+  }
+
+  /** The body, with [[linked titles]] drawn as links rather than as syntax. */
+  function tokenHtml(note, now) {
+    var ink = C.strength(note, now);
+    var body = String(note.body || '');
+    var pattern = /\[\[([^\[\]\n]{1,120})\]\]/g;
+    var html = '';
+    var last = 0;
+    var match;
+    while ((match = pattern.exec(body)) !== null) {
+      html += renderTokens(body.slice(last, match.index), ink);
+      var linkInk = C.tokenInk(ink, 0.85);
+      html += '<span class="wlink" style="opacity:' + (0.12 + 0.88 * linkInk / 100).toFixed(2) + '">' +
+        escapeHtml(match[1].trim()) + '</span>';
+      last = match.index + match[0].length;
+    }
+    html += renderTokens(body.slice(last), ink);
     return html;
   }
 

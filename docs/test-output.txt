@@ -11,17 +11,52 @@ ok   revealing a note halves the interval and breaks the streak
 ok   a review resets strength to 100
 ok   dueAt lands on 60% strength
 ok   isDue is false before the due moment and true after
+ok   borrowed ink does not postpone the review date
 ok   review queue puts the weakest note first
 ok   collection health is the mean strength
 ok   fadingWithin finds only notes that cross the line in the window
 ok   projectedStrength never exceeds 100 and trends down
+ok   stats counts what is due, what is quiet, and what is linked
+ok   tokenWeight ranks numbers, names and function words
+ok   a Korean particle weighs less than its stem
+ok   tokenInk is 100 at full ink, 0 at none, and monotonic between
+ok   important words keep more ink than filler at the same note ink
+ok   tokenSpans keeps whitespace and marks faded filler as ghosts
+ok   more words ghost as ink drops, none at full ink
+ok   survivalOrder puts the numbers and nouns first
+ok   linksIn finds titles, trims them, and drops duplicates
+ok   plainBody removes the bracket syntax for reading
+ok   linkGraph resolves titles case-insensitively
+ok   linkGraph reports titles no note answers to
+ok   a mutual link is stronger than a one-way mention
+ok   activationOf is zero without a recall and decays in about a day
+ok   strength adds borrowed ink but never exceeds 100
+ok   associate inks only the neighbours of a reviewed note
+ok   associate on an isolated note changes nothing
+ok   repeated boosts stop at the activation ceiling
+ok   a mutual neighbour borrows a little less than a one-way one
+ok   the time machine cannot rewrite history
+ok   a review applies, and remembering spreads ink to neighbours
+ok   a peek spreads less than a recall
+ok   reviewing a missing id is refused, not invented
+ok   a preview review with no offset flag defaults to real
+ok   constellationLayout is deterministic
+ok   every node sits inside the canvas
+ok   the map draws exactly the links that exist
+ok   the map handles one note, no notes, and untagged notes
+ok   demo notes contain a real link structure
 ok   makeNote trims input and refuses empty notes
 ok   makeNote uses the body as a fallback title
 ok   sanitizeNotes keeps good rows and drops junk
-ok   sanitizeNotes accepts an export envelope
-ok   demo notes load with a spread of strengths
+ok   sanitizeNotes accepts an export envelope and clamps activation
+ok   a Markdown export round-trips through the parser
+ok   a Markdown export is readable text, not a data dump
+ok   fromMarkdown refuses a file that is not a Faded export
+ok   fromMarkdown drops an empty section instead of creating a blank note
+ok   an empty export still round-trips to an empty list
 ok   formatDays is readable at every scale
 ok   a full review cycle keeps a well-known note alive for months
 ok   a neglected note cannot be rescued by one late review alone
+ok   reviewing one note every day keeps a linked pair readable
 
-25/25 passed, 0 failed
+60/60 passed, 0 failed
