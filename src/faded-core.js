@@ -542,16 +542,16 @@
     var pad = 70;
     var centreX = width / 2;
     var centreY = height / 2;
-    var ringX = width / 2 - pad - 40;
-    var ringY = height / 2 - pad + 10;
+    var ringX = width / 2 - pad - 10;
+    var ringY = height / 2 - pad + 20;
 
     var positions = {};
     tags.forEach(function (tag, tagIndex) {
       var members = byTag[tag];
       var angle = tags.length === 1 ? -Math.PI / 2 : (2 * Math.PI * tagIndex) / tags.length - Math.PI / 2;
-      var cx = tags.length === 1 ? centreX : centreX + Math.cos(angle) * ringX * 0.66;
-      var cy = tags.length === 1 ? centreY : centreY + Math.sin(angle) * ringY * 0.66;
-      var orbit = members.length <= 1 ? 0 : Math.min(120, 46 + members.length * 22);
+      var cx = tags.length === 1 ? centreX : centreX + Math.cos(angle) * ringX * 0.8;
+      var cy = tags.length === 1 ? centreY : centreY + Math.sin(angle) * ringY * 0.8;
+      var orbit = members.length <= 1 ? 0 : Math.min(104, 44 + members.length * 18);
       members.forEach(function (note, index) {
         var a = members.length === 1 ? 0 : (2 * Math.PI * index) / members.length - Math.PI / 2;
         var wobble = (hash(note.id) % 100) / 100 - 0.5;

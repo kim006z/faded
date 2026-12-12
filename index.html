@@ -1213,16 +1213,16 @@
     var pad = 70;
     var centreX = width / 2;
     var centreY = height / 2;
-    var ringX = width / 2 - pad - 40;
-    var ringY = height / 2 - pad + 10;
+    var ringX = width / 2 - pad - 10;
+    var ringY = height / 2 - pad + 20;
 
     var positions = {};
     tags.forEach(function (tag, tagIndex) {
       var members = byTag[tag];
       var angle = tags.length === 1 ? -Math.PI / 2 : (2 * Math.PI * tagIndex) / tags.length - Math.PI / 2;
-      var cx = tags.length === 1 ? centreX : centreX + Math.cos(angle) * ringX * 0.66;
-      var cy = tags.length === 1 ? centreY : centreY + Math.sin(angle) * ringY * 0.66;
-      var orbit = members.length <= 1 ? 0 : Math.min(120, 46 + members.length * 22);
+      var cx = tags.length === 1 ? centreX : centreX + Math.cos(angle) * ringX * 0.8;
+      var cy = tags.length === 1 ? centreY : centreY + Math.sin(angle) * ringY * 0.8;
+      var orbit = members.length <= 1 ? 0 : Math.min(104, 44 + members.length * 18);
       members.forEach(function (note, index) {
         var a = members.length === 1 ? 0 : (2 * Math.PI * index) / members.length - Math.PI / 2;
         var wobble = (hash(note.id) % 100) / 100 - 0.5;
@@ -1864,11 +1864,16 @@
       parts.push('<g class="map-node' + selectedClass + ping + '" data-id="' + escapeHtml(node.id) + '" tabindex="0" role="button" aria-label="' + escapeHtml(node.title) + ', ink ' + Math.round(node.ink) + ' percent">');
       parts.push('<title>' + escapeHtml(node.title) + ' — ink ' + Math.round(node.ink) + '%, half-life ' + C.formatDays(node.intervalDays) + ', ' + node.degree + ' link' + (node.degree === 1 ? '' : 's') + '</title>');
       parts.push('<circle class="halo" cx="' + node.x + '" cy="' + node.y + '" r="' + glowR + '" fill="url(#glow)" opacity="' + (0.2 + 0.55 * node.ink / 100).toFixed(2) + '"/>');
-      parts.push('<circle class="core" cx="' + node.x + '" cy="' + node.y + '" r="' + node.radius + '" fill="' + color + '" fill-opacity="' + (0.18 + 0.62 * node.ink / 100).toFixed(2) + '" stroke="' + color + '" stroke-opacity="' + (0.35 + 0.5 * node.ink / 100).toFixed(2) + '" stroke-width="1.2"/>');
-      var label = node.title.length > 26 ? node.title.slice(0, 25) + '…' : node.title;
-      var labelOpacity = Math.max(0.3, Math.min(1, 0.3 + node.ink / 100));
-      parts.push('<text x="' + node.x + '" y="' + (node.y + node.radius + 16) + '" text-anchor="middle" style="opacity:' + labelOpacity.toFixed(2) + '">' + escapeHtml(label) + '</text>');
-      parts.push('<text class="meta" x="' + node.x + '" y="' + (node.y + node.radius + 29) + '" text-anchor="middle" style="opacity:' + (0.35 + 0.45 * node.ink / 100).toFixed(2) + '">' + Math.round(node.ink) + '% · ' + C.formatDays(node.intervalDays) + '</text>');
+      parts.push('<circle class="core" cx="' + node.x + '" cy="' + node.y + '" r="' + node.radius + '" fill="' + color + '" fill-opacity="' + (0.26 + 0.56 * node.ink / 100).toFixed(2) + '" stroke="' + color + '" stroke-opacity="' + (0.4 + 0.5 * node.ink / 100).toFixed(2) + '" stroke-width="1.2" stroke-dasharray="' + (node.quiet ? '2 2.5' : '') + '"/>');
+      var label = node.title.length > 24 ? node.title.slice(0, 23) + '…' : node.title;
+      var labelOpacity = Math.max(0.28, Math.min(1, 0.25 + node.ink / 100));
+      // A quiet note keeps only its ink figure; the constellation stays readable.
+      var showTitle = node.ink >= 12 || node.id === state.selectedId;
+      var labelY = node.y + node.radius + 16;
+      var metaY = node.y + node.radius + 29;
+      if (labelY > 600) { labelY = node.y - node.radius - 22; metaY = node.y - node.radius - 9; }
+      if (showTitle) parts.push('<text x="' + node.x + '" y="' + labelY + '" text-anchor="middle" style="opacity:' + labelOpacity.toFixed(2) + '">' + escapeHtml(label) + '</text>');
+      parts.push('<text class="meta" x="' + node.x + '" y="' + metaY + '" text-anchor="middle" style="opacity:' + (0.4 + 0.45 * node.ink / 100).toFixed(2) + '">' + Math.round(node.ink) + '%' + (showTitle ? ' · ' + C.formatDays(node.intervalDays) : '') + '</text>');
       parts.push('</g>');
     });
     parts.push('</svg>');
