@@ -8,7 +8,7 @@ Source of truth:
     src/index.template.html  UI with a /*__CORE__*/ marker
 
 Output:
-    dist/index.html          the file that is deployed / opened
+    index.html               the built file that is deployed / opened
 """
 import pathlib
 import re
@@ -16,7 +16,7 @@ import re
 ROOT = pathlib.Path(__file__).resolve().parent
 CORE = ROOT / "src" / "faded-core.js"
 TEMPLATE = ROOT / "src" / "index.template.html"
-OUT = ROOT / "dist" / "index.html"
+OUT = ROOT / "index.html"
 MARKER = "/*__CORE__*/"
 
 

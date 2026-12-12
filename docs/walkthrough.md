@@ -1,6 +1,6 @@
 # Walkthrough — the 90-second demo path
 
-Everything here was performed on the deployed build (`dist/index.html`) and is captured in
+Everything here was performed on the deployed build (`index.html`) and is captured in
 `screenshots/`.
 
 | # | Step | What it shows | Screenshot |
@@ -33,6 +33,6 @@ Everything here was performed on the deployed build (`dist/index.html`) and is c
 ```bash
 git clone https://github.com/kim006z/faded && cd faded
 python3 tests/run_tests.py     # 25/25
-python3 build.py               # rebuild dist/index.html
+python3 build.py               # rebuild index.html
 open dist/index.html
 ```

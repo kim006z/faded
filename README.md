@@ -44,7 +44,7 @@ first time it opens.
 ## Run it
 
 ```bash
-open dist/index.html          # or: python3 -m http.server -d dist 8000
+open index.html          # or: python3 -m http.server -d dist 8000
 ```
 
 Live: **https://kim006z.github.io/faded/**
@@ -52,7 +52,7 @@ Live: **https://kim006z.github.io/faded/**
 ## Build and test
 
 ```bash
-python3 build.py              # src/* -> dist/index.html (inlines the core, 39 KB)
+python3 build.py              # src/* -> index.html (inlines the core, 39 KB)
 python3 tests/run_tests.py    # 25 tests, runs the shipped JS in QuickJS (no Node needed)
 ```
 
@@ -70,7 +70,7 @@ $ python3 tests/run_tests.py
 ```
 src/faded-core.js        decay engine: strength, review, due dates, forecast, import sanitiser
 src/index.template.html  the UI (one file, no framework)
-dist/index.html          built, self-contained, deployable
+index.html          built, self-contained, deployable
 tests/test_core.js       25 assertions
 tests/run_tests.py       QuickJS runner
 screenshots/             states captured from the running app
