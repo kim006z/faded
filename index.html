@@ -1753,7 +1753,7 @@
           bodyHtml +
           '<span class="foot">' +
             '<span class="bar" aria-hidden="true"><i style="width:' + Math.round(s) + '%"></i></span>' +
-            (degree ? '<span class="links" title="Linked notes">↗ ' + degree + '</span>' : '') +
+            (degree ? '<span class="links" title="Linked notes">' + degree + ' link' + (degree === 1 ? '' : 's') + '</span>' : '') +
             '<span class="meta' + (due.due ? ' due' : '') + '">' + Math.round(s) + '% · ' + (status === 'gone' ? 'gone quiet' : due.text) + '</span>' +
           '</span>' +
         '</div>';
